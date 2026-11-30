@@ -7201,7 +7201,7 @@ export default class AnnotatorPlugin extends Plugin {
             }
             const read = await recogniser.read(picture),
                 sifted = pageWords(read.lines, read.width, read.height, area.page);
-            words = areaText(sifted?.lines || []);
+            words = areaText(sifted?.lines || [], language.code);
         } catch (error) {
             if (over() && !(error instanceof ScanFileError)) return;
             if (error instanceof ScanFileError) {

@@ -1,4 +1,5 @@
 import { pageWords } from './scan-words';
+import { isChineseScanLanguage, joinChineseWords } from './scan-manifest';
 import type { PageRead } from './scan-engine';
 import type { PagePicture } from './scan-read';
 import type { ScanPage } from './pdf-searchable';
@@ -156,12 +157,17 @@ export function searchableName(folder: string, basename: string, copy = 1): stri
     const at = folder && folder !== '/' ? `${folder.replace(/\/+$/, '')}/` : '';
     return `${at}${basename} (searchable)${copy > 1 ? ` ${copy}` : ''}.pdf`;
 }
-/** The words of an area as one piece of text: its lines in order, a space between words and between lines, no longer than an area's words may be. */
-export function areaText(lines: readonly (readonly { text: string }[])[]): string {
-    return lines
-        .map(line => line.map(word => word.text).join(' '))
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, 4000);
+/** The words of an area in reading order, no longer than an area's words may be. */
+export function areaText(lines: readonly (readonly { text: string }[])[], language = 'eng'): string {
+    const chinese = isChineseScanLanguage(language);
+    let text = '',
+        previous = '';
+    for (const line of lines) {
+        for (const word of line) {
+            if (previous && !(chinese && joinChineseWords(previous, word.text))) text += ' ';
+            text += word.text;
+            previous = word.text;
+        }
+    }
+    return text.replace(/\s+/g, ' ').trim().slice(0, 4000);
 }

@@ -214,6 +214,45 @@ for (const [label, make] of [['a classic cross-reference table', classic], ['obj
         const map = inflateSync(glyphs.stream); assert.equal(map.length, 0x20000); assert.ok(map.every((byte, i) => byte === (i & 1)), 'every character is the second glyph');
     });
 }
+test('Chinese text has an ordered invisible layer with one CID per scalar and spaces only at non-Han boundaries', () => {
+    const lines = [[
+        { text: '後', x: 1200, y: 1500, w: 250, h: 400 },
+        { text: '來𠮷', x: 1800, y: 1500, w: 650, h: 400 },
+        { text: '。', x: 2550, y: 1500, w: 450, h: 400 },
+        { text: 'OCR', x: 2950, y: 1500, w: 950, h: 400 },
+        { text: 'Book', x: 4100, y: 1500, w: 920, h: 400 }
+    ]];
+    const source = classic(), legacy = searchablePdf(source, [{ page: 2, language: 'eng', lines: ONE }], undefined, WHEN);
+    const made = searchablePdf(legacy.bytes, [0, 1].map(page => ({ page, language: 'chi_tra', lines })), undefined, WHEN);
+    assert.deepEqual([...recognisedPages(made.bytes)], [[0, 'chi_tra'], [1, 'chi_tra'], [2, 'eng']]);
+    assert.deepEqual(made.bytes.subarray(0, legacy.bytes.length), legacy.bytes);
+    assert.deepEqual(withoutRecognisedText(made.bytes), source);
+    const file = new PdfFile(made.bytes);
+    for (const index of [0, 1]) {
+        const { dict } = pageOf(file, index), frame = pageFrame(file, dict);
+        const content = contents(file, dict).at(-1).text, words = setWords(content);
+        const font = file.resolve(mark(file, dict).get('Font'));
+        assert.notDeepEqual(mark(file, dict).get('Font'), mark(file, pageOf(file, 2).dict).get('Font'));
+        const unicode = file.object(font.get('ToUnicode').num), cmap = latin(inflateSync(unicode.stream));
+        assert.match(cmap, /<4F00> <4FFF> <4F00>/);
+        assert.match(cmap, /1 beginbfchar\n<D800> <D842DFB7>\nendbfchar/);
+        assert.ok(!cmap.includes('<D800> <D8FF>'));
+        assert.deepEqual(words.map(word => word.text), ['後', '來\ud800', '。', 'OCR', 'Book']);
+        const positions = words.map(word => word.start[0] * word.along[0] + word.start[1] * word.along[1]);
+        for (const [i, word] of words.entries()) {
+            const [x, y] = pagePoint(frame.view, frame.rotate, lines[0][i].x / 10000, 0);
+            near(positions[i], x * word.along[0] + y * word.along[1], 0.03, `word ${i} starts on the scan`);
+        }
+        for (const i of [0, 1]) {
+            assert.equal(words[i].gap, undefined);
+            near(positions[i] + words[i].width, positions[i + 1], 0.04, 'Han advance reaches the next box');
+        }
+        assert.ok(words[2].gap > words[2].size * 0.03, 'overlapping OCR boxes leave a readable space before Latin');
+        assert.ok(words[2].width > (positions[3] - positions[2]) / 2, 'the separator leaves room for the original character');
+        near(positions[2] + words[2].width + words[2].gap, positions[3], 0.03, 'the separator ends at the next word');
+        near(positions[3] + words[3].width + words[3].gap, positions[4], 0.03, 'the normal Latin gap fits the scan');
+    }
+});
 test('words lie on the page as it is shown: inside its crop box, and along the paper when the page is turned', () => {
     const file = new PdfFile(searchablePdf(classic(), FOUR, undefined, WHEN).bytes);
     // Page 1 shows the box 10…110 by 10…60: the word covers its top-left quarter.

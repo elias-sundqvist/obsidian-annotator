@@ -86,3 +86,9 @@ test('the words of a marked area are one piece of text: lines in order, a space 
     assert.equal(areaText([]), ''); assert.equal(areaText([[], line(' spaced  ', 'out ')]), 'spaced out');
     assert.equal(areaText([line('x'.repeat(5000))]).length, 4000, 'no longer than an area\'s words may be');
 });
+test('Chinese area text joins Han and Chinese punctuation while retaining Latin word spaces', () => {
+    const line = (...texts) => texts.map(text => ({ text }));
+    assert.equal(areaText([line('中文', '识'), line('别', '。', 'OCR', 'Book', 'Test')], 'chi_sim'), '中文识别。 OCR Book Test');
+    assert.equal(areaText([line('繁體', '中', '文', '𠮷')], 'chi_tra'), '繁體中文𠮷');
+    assert.equal(areaText([line('中', '文')], 'eng'), '中 文');
+});

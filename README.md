@@ -466,9 +466,9 @@ copy is a PDF with text: select, highlight, quote, find and export in it as in
 any other, here and in any PDF program.
 
 - **It asks first.** A dialog asks the language (English, French, German,
-  Spanish or Swedish) and the pages (this page, a range, or every page that
-  has no text) and says what it needs. Nothing is read or fetched before its
-  button is pressed.
+  Spanish, Swedish, Simplified Chinese or Traditional Chinese) and the pages
+  (this page, a range, or every page that has no text) and says what it needs.
+  Nothing is read or fetched before its button is pressed.
 - **It runs on your device.** No page, picture or word is sent anywhere. A
   strip at the foot of the page says how far it is; **Stop** keeps the pages
   done. Running it again on the copy reads the pages still without text.
@@ -489,8 +489,9 @@ any other, here and in any PDF program.
   of the copy and puts the new ones in. A highlight keeps its place where its
   words still read the same; one whose words now read differently stays in
   its note, without a place on the page. Stopping leaves the copy as it was.
-- **What to expect.** It reads print, not handwriting, on upright pages, in
-  one language at a time. A full page takes some seconds (about six on a
+- **What to expect.** It reads print, not handwriting, on upright pages,
+  using one language model at a time. The Chinese models can also read some
+  English on the same line. A full page takes some seconds (about six on a
   recent laptop), so a long scan takes a while; a phone is slower, and a copy
   made on a computer reads the same on a phone. A tilted or faint scan is
   read worse, and the closing message says how many pages were hard to read.

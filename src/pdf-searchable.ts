@@ -18,6 +18,7 @@ import {
     type Value
 } from './pdf-write';
 import { pagePoint } from './pdf-export';
+import { isChineseScanLanguage, joinChineseWords } from './scan-manifest';
 
 /**
  * Write the words recognised on scanned pages into a copy of the PDF, so the
@@ -137,8 +138,59 @@ export const stream = (dict: string, data: Uint8Array) => {
         ascii('\nendstream')
     ]);
 };
+const codeHex = (value: number) => value.toString(16).toUpperCase().padStart(4, '0');
+const hex = (text: string) => {
+    let out = '';
+    for (let i = 0; i < text.length; i++) out += codeHex(text.charCodeAt(i));
+    return out;
+};
+
+/** A CJK font keeps BMP CIDs and uses the reserved surrogate CIDs for complete supplementary scalars. */
+function supplementaryCodes(lines: readonly (readonly ScanWord[])[]): Map<string, number> {
+    const codes = new Map<string, number>();
+    for (const line of lines) {
+        if (!Array.isArray(line)) continue;
+        for (const word of line) {
+            if (typeof word?.text !== 'string') continue;
+            for (const char of word.text) {
+                if (char.length !== 2 || codes.has(char)) continue;
+                if (codes.size === 0x800)
+                    throw new PdfExportError(
+                        'unsupported',
+                        'A scanned page uses too many distinct supplementary characters.'
+                    );
+                codes.set(char, 0xd800 + codes.size);
+            }
+        }
+    }
+    return codes;
+}
+
+/** PDF bfranges stay within one leading byte. Supplementary characters need a full UTF-16BE destination. */
+function chineseCMap(codes: ReadonlyMap<string, number>): string {
+    const ranges: string[] = [];
+    for (let first = 0; first <= 0xff00; first += 0x100) {
+        if (first >= 0xd800 && first <= 0xdf00) continue;
+        const start = codeHex(first);
+        ranges.push(`<${start}> <${codeHex(first + 0xff)}> <${start}>`);
+    }
+    const singles = [...codes].map(([char, code]) => `<${codeHex(code)}> <${hex(char)}>`);
+    const blocks = (entries: readonly string[], op: string) => {
+        let out = '';
+        for (let i = 0; i < entries.length; i += 100) {
+            const block = entries.slice(i, i + 100);
+            out += `${block.length} begin${op}\n${block.join('\n')}\nend${op}\n`;
+        }
+        return out;
+    };
+    return blocks(ranges, 'bfrange') + blocks(singles, 'bfchar');
+}
+
 /** The objects of the font, in the numbers `next` hands out; the first is the font a page names. */
-export function fontObjects(next: () => number): { font: number; objects: PdfObject[] } {
+export function fontObjects(
+    next: () => number,
+    chineseCodes?: ReadonlyMap<string, number>
+): { font: number; objects: PdfObject[] } {
     const font = next(),
         descendant = next(),
         descriptor = next(),
@@ -149,13 +201,13 @@ export function fontObjects(next: () => number): { font: number; objects: PdfObj
     // Every character is the second glyph (the first is the one fonts keep for "no such character").
     const map = new Uint8Array(0x20000);
     for (let i = 1; i < map.length; i += 2) map[i] = 1;
-    // A character's code is its UTF-16 code unit, and that is what it means.
+    // Keep the original font for existing languages. CJK maps supplementary scalars to one glyph each.
     const cmap =
         '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n' +
         '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n' +
         '/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n' +
         '1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n' +
-        '1 beginbfrange\n<0000> <FFFF> <0000>\nendbfrange\n' +
+        (chineseCodes ? chineseCMap(chineseCodes) : '1 beginbfrange\n<0000> <FFFF> <0000>\nendbfrange\n') +
         'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
     const plain = (number: number, body: string): PdfObject => ({ number, gen: 0, body: ascii(body) });
     return {
@@ -243,22 +295,18 @@ export function setLines(lines: readonly (readonly ScanWord[])[]): SetLine[] {
     }
     return out;
 }
-const hex = (text: string) => {
-    let out = '';
-    for (let i = 0; i < text.length; i++) out += text.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0');
-    return out;
-};
 /**
  * The page's words as PDF text operators: invisible, each line of words on
  * its own straight line, each word a run of its own that starts where its box
- * starts, is as tall as its line and is stretched to be as wide as its box. `view` is the page's
+ * starts, is as tall as its line and is stretched to fit the box or the next word's start. `view` is the page's
  * visible box and `rotate` its own turn, so the words lie on the page as it
  * is shown, whichever way it is stored.
  */
 export function scanTextOperators(
     lines: readonly (readonly ScanWord[])[],
     view: readonly number[],
-    rotate: number
+    rotate: number,
+    chineseCodes?: ReadonlyMap<string, number>
 ): string {
     const out: string[] = ['q', 'BT', '3 Tr'];
     let written = 0;
@@ -302,15 +350,27 @@ export function scanTextOperators(
             const step = Math.round((start - from) * 100) / 100;
             if (step) out.push(`${number(step, 2)} 0 Td`);
             from += step;
-            // A space after every word, also the last of a line: where one line ends and the next begins, the words
-            // are still two. It fills the gap to the next word and no more, so that no two words overlap.
+            const nextStart = next ? along(next.x) : end;
+            const join = chineseCodes && next && joinChineseWords(word.text, next.text) && nextStart > start + 0.01;
+            let textEnd = end;
+            if (join) {
+                // Carry the advance through the gap between Han boxes so readers keep a continuous phrase.
+                textEnd = nextStart;
+            } else if (chineseCodes && next && nextStart > start + 0.01) {
+                // OCR boxes can overlap. Reserve a small part of the advance for a real word break, since
+                // PDF.js discards a space with almost no width. Both words still start at their detected places.
+                const gap = Math.min(tall / 16, (nextStart - start) / 4);
+                textEnd = Math.min(end, nextStart - gap);
+            }
+            const codes = chineseCodes
+                ? Array.from(word.text, char => codeHex(chineseCodes.get(char) ?? char.charCodeAt(0)))
+                : null;
             out.push(
                 `/${SCAN_FONTS[written % 2]} ${number(tall, 2)} Tf`,
-                `${stretch(end - start, word.text.length)} Tz`,
-                `<${hex(word.text)}> Tj`,
-                `${stretch(Math.max(0, next ? along(next.x) - end : tall / 4), 1)} Tz`,
-                '<0020> Tj'
+                `${stretch(textEnd - start, codes?.length ?? word.text.length)} Tz`,
+                `<${codes ? codes.join('') : hex(word.text)}> Tj`
             );
+            if (!join) out.push(`${stretch(Math.max(0, next ? nextStart - textEnd : tall / 4), 1)} Tz`, '<0020> Tj');
             written++;
         });
     }
@@ -453,13 +513,14 @@ export function searchablePdf(
         skipped: { page: number; reason: string }[] = [];
     // What the file holds from an earlier run: where the original ended, and the font.
     let base = source.length,
-        font: number | null = null;
+        legacyFont: number | null = null,
+        chineseBmpFont: number | null = null;
     for (const ref of file.pageRefs()) {
         const page = file.object(ref.num).value,
             mark = page instanceof Dict ? markOf(file, page) : null;
         if (!mark) continue;
         base = Math.min(base, mark.base);
-        font ??= mark.font;
+        if (!isChineseScanLanguage(mark.language)) legacyFont ??= mark.font;
     }
     let before: number | null = null;
     const seen = new Set<number>();
@@ -476,15 +537,19 @@ export function searchablePdf(
             continue;
         }
         const frame = pageFrame(file, page),
-            operators = scanTextOperators(wanted.lines, frame.view, frame.rotate);
+            chinese = isChineseScanLanguage(wanted.language) ? supplementaryCodes(wanted.lines) : undefined,
+            operators = scanTextOperators(wanted.lines, frame.view, frame.rotate, chinese);
         if (!operators) {
             skipped.push({ page: wanted.page, reason: 'No words were recognised on this page.' });
             continue;
         }
+        let font: number | null = chinese ? (chinese.size ? null : chineseBmpFont) : legacyFont;
         if (font === null) {
-            const made = fontObjects(next);
+            const made = fontObjects(next, chinese);
             font = made.font;
             objects.push(...made.objects);
+            if (!chinese) legacyFont = font;
+            else if (!chinese.size) chineseBmpFont = font;
         }
         const text = next();
         objects.push({ number: text, gen: 0, body: stream('', ascii(`Q\n${operators}\n`)) });

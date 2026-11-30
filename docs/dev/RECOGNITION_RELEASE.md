@@ -1,16 +1,14 @@
 # Putting the recogniser's files up: what the owner does
 
 Text recognition fetches its engine and each language's data from this
-repository's release assets. **Nothing is there yet.** Until the files are put
-up, **Download and recognise** fails with a clear message ("… could not be
-fetched …"), and recognition works only where the files have been put into
-the plugin's folder by hand. Putting them up is publishing, so it is left to
-the owner. It has to happen before, or together with, the first release of
-the plugin that has text recognition.
+repository's release assets. The owner needs to upload a new language's
+file before releasing a plugin version that offers it. Until then, the
+new language can be tested by putting its checked file into the plugin's
+`recognition` folder by hand.
 
 ## What is put up
 
-One GitHub release, tagged **`recognition-1`**, with these six files as
+One GitHub release, tagged **`recognition-1`**, with these eight files as
 assets, under exactly these names (the plugin asks for them by name, at
 `https://github.com/elias-sundqvist/obsidian-annotator/releases/download/recognition-1/<name>`):
 
@@ -22,6 +20,8 @@ assets, under exactly these names (the plugin asks for them by name, at
 | `deu-1.0.0.traineddata.gz` | 1,333,102 | `306c4280d0cbed46fbff727486bd43b92730181bae80f56941a091f363bdf28b` |
 | `spa-1.0.0.traineddata.gz` | 2,100,190 | `40be52f97b5d4eb7460073dc1f94cd546b27150333c0bf854ed7e7132db6bceb` |
 | `swe-1.0.0.traineddata.gz` | 2,503,095 | `b60d9fea7e570d11d6fdf26c8d0ef1d63b49222313773ce66777ed08fa20dc5a` |
+| `chi_sim-1.0.0.traineddata.gz` | 1,718,768 | `b8a23f10c7de500891eb458a8adc9cc58ab7f242f08b7d149f5e9aea4ad5db7c` |
+| `chi_tra-1.0.0.traineddata.gz` | 1,656,239 | `11fe2610dab05d8a880d02f193ce70203f4c4bbe061b987d5529a2c038a22743` |
 
 and, beside them, `NOTICE.txt` (where each file comes from), `SHA256SUMS`,
 `TESSERACT_WASM_LICENSE.txt` and `APACHE_LICENSE_2.0.txt`.
@@ -54,7 +54,15 @@ node tools/recognition-assets.mjs
 
 The last command gathers the files into `dist/recognition`, refusing any
 whose checksum is not the one in the plugin's code, and prints what it
-gathered. Then the release itself (this is the step that publishes):
+gathered. To add the two Chinese models to the existing release, upload
+both files and refresh the release's checksum list and notice:
+
+```bash
+gh release upload recognition-1 dist/recognition/chi_sim-1.0.0.traineddata.gz dist/recognition/chi_tra-1.0.0.traineddata.gz --repo elias-sundqvist/obsidian-annotator
+gh release upload recognition-1 dist/recognition/SHA256SUMS dist/recognition/NOTICE.txt --clobber --repo elias-sundqvist/obsidian-annotator
+```
+
+To create the release from scratch:
 
 ```bash
 gh release create recognition-1 dist/recognition/* --repo elias-sundqvist/obsidian-annotator --title "Files for text recognition (1)" --notes-file dist/recognition/NOTICE.txt
@@ -65,16 +73,22 @@ leave it as it is, but do not mark it "latest", or Obsidian's "latest
 release" of the plugin would point at it. With `gh`, add
 `--latest=false` to the command above.
 
-To check afterwards, without the plugin:
+To check afterwards, fetch the published assets and compare them with the
+checksums generated from the pinned packages:
 
 ```bash
-curl -sL https://github.com/elias-sundqvist/obsidian-annotator/releases/download/recognition-1/tesseract-core-0.11.0.wasm | shasum -a 256
+cdn=https://github.com/elias-sundqvist/obsidian-annotator/releases/download/recognition-1
+for model in chi_sim chi_tra; do
+    curl -fsSL "${cdn}/${model}-1.0.0.traineddata.gz" -o "${model}-1.0.0.traineddata.gz" || exit 1
+done
+shasum -a 256 chi_sim-1.0.0.traineddata.gz chi_tra-1.0.0.traineddata.gz
 ```
 
-It must print `3822dc6e…137e`. In Obsidian: open a scanned PDF on a device
-that has never recognised text, run **Recognise text…**, and the dialog must
-say what it needs and from `github.com`; after **Download and recognise**
-the settings list the recogniser and the language as "On this device".
+The two digests must match the table above. In Obsidian, open a scanned PDF
+on a device that has never recognised text and run **Recognise text…**.
+The dialog must say what it needs and from `github.com`. After
+**Download and recognise**, the settings list the recogniser and the
+language as "On this device".
 
 ## When something changes later
 
