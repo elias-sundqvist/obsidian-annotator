@@ -3,6 +3,14 @@
 What changed for someone using Annotator. How to use each thing is in
 [README.md](README.md).
 
+## Unreleased
+
+- **Annotator loads beside another EPUB plugin.** 0.3.8 did not load at all
+  when another plugin (EPUB Marginalia, for example) already opened `.epub`
+  files: PDFs, web pages and videos were gone with it. Annotator now starts
+  as before; an EPUB opens in the other plugin by default, and in Annotator
+  from its menu (**Annotate**) or its annotation note.
+
 ## 0.3.8 (2026-11-23)
 
 - **Your own server opens from the bookmarklet.** 0.3.7 refused any address

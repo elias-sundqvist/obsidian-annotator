@@ -413,6 +413,8 @@ export default class AnnotatorPlugin extends Plugin {
     private markdownChoices = new WeakMap<MarkdownView, TFile>();
     private pendingMarkdownNotes = new Map<WorkspaceLeaf, { view: MarkdownView; note: TFile }>();
     private openingVideos = new WeakMap<WorkspaceLeaf, TFile>();
+    /** The book extensions Obsidian gave the book reader; another plugin may own the rest. */
+    private claimedBooks = new Set<string>();
     private openingMarkdownNotes = new WeakMap<WorkspaceLeaf, { view: MarkdownView; note: TFile }>();
     private videoDraftOwners = new Map<string, string>();
     private lastVideo: VideoView | null = null;
@@ -1155,13 +1157,13 @@ export default class AnnotatorPlugin extends Plugin {
             });
             return view;
         });
-        this.registerExtensions(['epub'], EPUB_VIEW);
-        // FictionBook files and Kindle books open in the book reader too. Obsidian refuses an extension another plugin has
-        // already taken; the plugin must still start then, and such a book is opened from its menu (Annotate) or its
+        // EPUBs, FictionBook files and Kindle books open in the book reader. Obsidian refuses an extension another plugin
+        // has already taken; the plugin must still start then, and such a book is opened from its menu (Annotate) or its
         // annotation note.
-        for (const extension of ['fb2', 'fbz', 'fb3', 'mobi', 'prc', 'azw3'])
+        for (const extension of ['epub', 'fb2', 'fbz', 'fb3', 'mobi', 'prc', 'azw3'])
             try {
                 this.registerExtensions([extension], EPUB_VIEW);
+                this.claimedBooks.add(extension);
             } catch {
                 /* Another plugin opens these files by default. */
             }
@@ -8082,10 +8084,14 @@ export default class AnnotatorPlugin extends Plugin {
     /**
      * Open a source file in a pane. A FictionBook or a Kindle book is opened in the book reader by name: a zipped
      * FictionBook ends in `.zip`, which is not the reader's to claim for every archive, and `.fb2` or `.mobi` may be
-     * another plugin's by default.
+     * another plugin's by default. So is an EPUB when another plugin has `.epub`.
      */
     private async openSourceFile(leaf: WorkspaceLeaf, file: TFile, active = true) {
-        if (fictionBookName(file.path) || kindleBookName(file.path))
+        if (
+            fictionBookName(file.path) ||
+            kindleBookName(file.path) ||
+            (file.extension.toLowerCase() === 'epub' && !this.claimedBooks.has('epub'))
+        )
             await leaf.setViewState({ type: EPUB_VIEW, state: { file: file.path }, active });
         else await leaf.openFile(file, { active });
     }

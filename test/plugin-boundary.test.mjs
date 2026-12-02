@@ -1898,6 +1898,39 @@ test('Kindle books open in the book reader, by name where another plugin has the
   assert.equal(h.plugin.targetKey(h.add('W.md','',{'annotation-target':'https://example.org/book.mobi'})),'web:https://example.org/book.mobi');
  }finally{h.dispose();fs.rmSync(root,{recursive:true,force:true});}
 });
+test('the plugin starts whichever book extension another plugin already owns, its PDF, web and video parts still work, and an EPUB another plugin opens is opened in the book reader by name',async()=>{
+ const books=['epub','fb2','fbz','fb3','mobi','prc','azw3'];
+ for(const taken of books){
+  const h=host();try{
+   const registered=[],views=[],menus=[],states=[],on=h.app.workspace.on;
+   h.plugin.registerExtensions=(extensions,view)=>{if(extensions.includes(taken))throw new Error(`Attempting to register an existing file extension "${taken}".`);registered.push(...extensions.map(extension=>`${extension}:${view}`));};
+   h.plugin.registerView=type=>{views.push(type);};h.app.workspace.on=(name,fn)=>{if(name==='file-menu')menus.push(fn);return on(name,fn);};
+   await h.plugin.onload();
+   assert.deepEqual(registered,books.filter(extension=>extension!==taken).map(extension=>`${extension}:annotator-native-epub`),taken);
+   for(const type of ['annotator-native-epub','annotator-native-video','annotator-sidebar'])assert.ok(views.includes(type),`${taken}: ${type}`);
+   // A leaf shows what it is asked to; the core Web viewer's page is a <webview>.
+   h.app.workspace.getLeaf=()=>{const leaf={openFile:async file=>h.opened.push({file}),setViewState:async state=>{states.push(state);const containerEl=h.dom.window.document.createElement('div');if(state.type==='webviewer')containerEl.append(Object.assign(h.dom.window.document.createElement('webview'),{executeJavaScript:async()=>null,getURL:()=>state.state.url}));leaf.view={containerEl,getViewType:()=>state.type};}};return leaf;};
+   // PDF, web page and video notes open as they always have.
+   h.add('Papers/Paper.pdf');await h.plugin.openNoteTarget(h.add('Paper.md','',{'annotation-target':'Papers/Paper.pdf'}));
+   assert.deepEqual(h.opened.map(item=>item.file.path),['Papers/Paper.pdf'],taken);
+   await h.plugin.openNoteTarget(h.add('Page.md','',{'annotation-target':'https://example.org/article'}));
+   assert.deepEqual([states.at(-1).type,states.at(-1).state.url],['webviewer','https://example.org/article'],taken);
+   await h.plugin.openNoteTarget(h.add('Clip.md','',{'annotation-target-type':'video','annotation-target':'https://www.youtube.com/watch?v=M7lc1UVf-VE'}));
+   assert.deepEqual([states.at(-1).type,states.at(-1).state.file],['annotator-native-video','Clip.md'],taken);
+   // An EPUB opens in the book reader from its annotation note and from its menu (Annotate): by name where another plugin has .epub.
+   const book=h.add('Books/Book.epub'),before=states.length;h.opened.length=0;
+   await h.plugin.openNoteTarget(h.add('Book.md','',{'annotation-target':'Books/Book.epub'}));
+   let sidebar=0;h.plugin.openSidebar=async()=>{sidebar++;};const items=[];
+   for(const fn of menus)fn({addItem(make){const item={setTitle(title){item.title=title;return item;},setIcon(){return item;},onClick(click){item.click=click;return item;}};make(item);items.push(item);}},book);
+   const annotate=items.find(item=>item.title==='Annotate');assert.ok(annotate,taken);annotate.click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(sidebar,1,taken);
+   if(taken==='epub'){
+    assert.deepEqual(states.slice(before).map(state=>[state.type,state.state.file]),[['annotator-native-epub','Books/Book.epub'],['annotator-native-epub','Books/Book.epub']]);assert.equal(h.opened.length,0);
+   }else{
+    assert.equal(states.length,before,taken);assert.deepEqual(h.opened.map(item=>item.file.path),['Books/Book.epub','Books/Book.epub'],taken);
+   }
+  }finally{h.dispose();}
+ }
+});
 // The host's own Markdown editor, as far as the composer on the page uses it: a field that says when it changes.
 function hostEditor(h){
  const w=h.dom.window,made=[];
