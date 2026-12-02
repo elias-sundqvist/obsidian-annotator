@@ -3,13 +3,18 @@
 What changed for someone using Annotator. How to use each thing is in
 [README.md](README.md).
 
-## Unreleased
+## 0.3.9 (2026-12-02)
 
 - **Annotator loads beside another EPUB plugin.** 0.3.8 did not load at all
   when another plugin (EPUB Marginalia, for example) already opened `.epub`
   files: PDFs, web pages and videos were gone with it. Annotator now starts
   as before; an EPUB opens in the other plugin by default, and in Annotator
   from its menu (**Annotate**) or its annotation note.
+- **Text recognition reads Chinese.** **Recognise text…** offers Simplified
+  Chinese and Traditional Chinese beside English, French, German, Spanish and
+  Swedish, for scanned PDFs and for the words in a marked area. The language's
+  data is fetched the first time, after you say yes, like the others. Thanks
+  to @Vikin-A1l for this!
 
 ## 0.3.8 (2026-11-23)
 
