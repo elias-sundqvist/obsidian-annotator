@@ -295,12 +295,45 @@ export function setLines(lines: readonly (readonly ScanWord[])[]): SetLine[] {
     }
     return out;
 }
+/** Use the outside edges of a nearby run of Han words to measure its character pitch. */
+function fitHanRuns(words: readonly ScanWord[], maxGap: number): ScanWord[] {
+    const counts = words.map(({ text }) => {
+        const chars = Array.from(text);
+        return chars.every(char => /^\p{Script=Han}$/u.test(char)) ? chars.length : 0;
+    });
+    const fitted = words.slice();
+    let first = 0;
+    while (first < words.length) {
+        let after = first + 1,
+            count = counts[first];
+        if (count) {
+            for (; after < words.length && counts[after]; after++) {
+                const previous = words[after - 1],
+                    next = words[after];
+                if (next.x <= previous.x || next.x - (previous.x + previous.w) > maxGap) break;
+                count += counts[after];
+            }
+            if (after > first + 1) {
+                const left = words[first].x,
+                    last = words[after - 1],
+                    pitch = (last.x + last.w - left) / count;
+                let offset = 0;
+                for (let i = first; i < after; i++) {
+                    fitted[i] = { ...words[i], x: left + offset * pitch, w: counts[i] * pitch };
+                    offset += counts[i];
+                }
+            }
+        }
+        first = after;
+    }
+    return fitted;
+}
 /**
- * The page's words as PDF text operators: invisible, each line of words on
- * its own straight line, each word a run of its own that starts where its box
- * starts, is as tall as its line and is stretched to fit the box or the next word's start. `view` is the page's
- * visible box and `rotate` its own turn, so the words lie on the page as it
- * is shown, whichever way it is stored.
+ * The page's words as PDF text operators: invisible, each line on its own
+ * straight line and each word a run of its own. Joined Han words share the
+ * width of their run by character count. Other words keep their box's start.
+ * `view` is the page's visible box and `rotate` its turn, so the words lie on
+ * the page as it is shown, whichever way it is stored.
  */
 export function scanTextOperators(
     lines: readonly (readonly ScanWord[])[],
@@ -340,18 +373,26 @@ export function scanTextOperators(
         // The stretch that makes glyphs, each half as wide as the text is tall, fill a width.
         const stretch = (width: number, glyphs: number) =>
             number(Math.max(1, Math.min(10000, (100 * width) / ((glyphs * tall * ADVANCE) / 1000))), 2);
+        // A blank wider than the line is tall separates runs. Express it in the same page units as the boxes.
+        const maxGap = (tall * Math.abs(last.x + last.w - first.x)) / long;
+        const words = chineseCodes ? fitHanRuns(line.words, maxGap) : line.words;
         let from = 0;
-        line.words.forEach((word, index) => {
+        words.forEach((word, index) => {
             const start = along(word.x),
                 end = along(word.x + word.w),
-                next = line.words[index + 1];
+                next = words[index + 1];
             if (!(end - start > 0.01)) return;
-            // Each word starts where its box starts, counted from where the last one was written, so nothing adds up.
+            // Count each move from the last rounded position so that rounding does not accumulate.
             const step = Math.round((start - from) * 100) / 100;
             if (step) out.push(`${number(step, 2)} 0 Td`);
             from += step;
             const nextStart = next ? along(next.x) : end;
-            const join = chineseCodes && next && joinChineseWords(word.text, next.text) && nextStart > start + 0.01;
+            const join =
+                chineseCodes &&
+                next &&
+                nextStart > start + 0.01 &&
+                nextStart - end <= tall &&
+                joinChineseWords(word.text, next.text);
             let textEnd = end;
             if (join) {
                 // Carry the advance through the gap between Han boxes so readers keep a continuous phrase.
