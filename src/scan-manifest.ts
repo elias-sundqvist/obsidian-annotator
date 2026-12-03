@@ -56,7 +56,7 @@ export const SCAN_LANGUAGES: readonly ScanLanguage[] = [
 
 /** Tesseract may split Han text at any character. Keep those boundaries unspaced and preserve Latin word spaces. */
 export function joinChineseWords(left: string, right: string): boolean {
-    const hanOrPunctuation = /^[\p{Script=Han}\u3001-\u303f\uff01-\uff65]$/u;
+    const hanOrPunctuation = /^[\p{Script=Han}\u00b7\u2014\u2018-\u201f\u2026\u3001-\u303f\uff01-\uff65]$/u;
     // Match whole code points, including supplementary Han at the end of a word.
     const leftPoints = Array.from(left),
         rightStart = Array.from(right)[0];

@@ -216,8 +216,8 @@ for (const [label, make] of [['a classic cross-reference table', classic], ['obj
 }
 test('Chinese text has an ordered invisible layer with one CID per scalar and spaces only at non-Han boundaries', () => {
     const lines = [[
-        { text: '後', x: 1200, y: 1500, w: 250, h: 400 },
-        { text: '來𠮷', x: 1800, y: 1500, w: 650, h: 400 },
+        { text: '後', x: 1200, y: 1500, w: 350, h: 400 },
+        { text: '來𠮷', x: 1600, y: 1500, w: 800, h: 400 },
         { text: '。', x: 2550, y: 1500, w: 450, h: 400 },
         { text: 'OCR', x: 2950, y: 1500, w: 950, h: 400 },
         { text: 'Book', x: 4100, y: 1500, w: 920, h: 400 }
@@ -252,6 +252,46 @@ test('Chinese text has an ordered invisible layer with one CID per scalar and sp
         near(positions[2] + words[2].width + words[2].gap, positions[3], 0.03, 'the separator ends at the next word');
         near(positions[3] + words[3].width + words[3].gap, positions[4], 0.03, 'the normal Latin gap fits the scan');
     }
+});
+test('Chinese punctuation joins to Han text without swallowing Latin spaces', () => {
+    const phrase = '她说“你好…”—又问‘好吗？’小·王';
+    const line = [...phrase, 'OCR', 'Book'].map((text, i) => ({ text, x: 300 + 300 * i, y: 500, w: 260, h: 320 }));
+    const words = setWords(`Q\n${scanTextOperators([line], [0, 0, 1000, 1000], 0, new Map())}\n`);
+    const text = words.map(word => word.text + (word.gap === undefined ? '' : ' ')).join('').trimEnd();
+    assert.equal(text, phrase + ' OCR Book');
+});
+test('a joined Han run shares its measured width between Unicode characters on upright and turned pages', () => {
+    const line = [
+        { text: '阅', x: 1000, y: 1500, w: 440, h: 400 },
+        { text: '读𠮷', x: 1700, y: 1500, w: 720, h: 400 },
+        { text: '文', x: 2460, y: 1500, w: 540, h: 400 },
+        { text: 'OCR', x: 3300, y: 1500, w: 720, h: 400 }
+    ];
+    const view = [10, 20, 1010, 1020], codes = new Map([['𠮷', 0xd800]]);
+    for (const rotate of [0, 270]) {
+        const words = setWords(`Q\n${scanTextOperators([line], view, rotate, codes)}\n`);
+        const places = words.map(word => word.start[0] * word.along[0] + word.start[1] * word.along[1]);
+        const [x, y] = pagePoint(view, rotate, 0.1, 0);
+        near(places[0], x * words[0].along[0] + y * words[0].along[1], 0.02, 'the first box fixes the start');
+        assert.deepEqual(words.map(word => word.text), ['阅', '读\ud800', '文', 'OCR']);
+        for (const [i, width] of [50, 100, 50, 72].entries()) {
+            near(places[i] - places[0], [0, 50, 150, 230][i], 0.02, `run ${i} starts over its characters`);
+            near(words[i].width, width, 0.02, `run ${i} fits its characters`);
+        }
+    }
+});
+test('Han fitting stops at large gaps, mixed words and starts that go backwards', () => {
+    const line = [
+        { text: '汉', x: 1000, w: 400 }, { text: '字', x: 1600, w: 400 },
+        { text: '分', x: 4200, w: 500 }, { text: '栏', x: 4800, w: 400 },
+        { text: 'OCR版', x: 5400, w: 900 },
+        { text: '甲', x: 6800, w: 450 }, { text: '乙', x: 6600, w: 350 }
+    ].map(word => ({ ...word, y: 1000, h: 500 }));
+    const words = setWords(`Q\n${scanTextOperators([line], [0, 0, 1000, 1000], 0, new Map())}\n`);
+    assert.deepEqual(words.map(word => word.text), line.map(word => word.text));
+    assert.deepEqual(words.map(word => word.start[0]), [100, 150, 420, 470, 540, 680, 660]);
+    near(words[1].width, 50, 0.02, 'the last character ends at its Han run edge');
+    near(words[1].gap, 220, 0.02, 'the blank between runs stays clear of glyphs');
 });
 test('words lie on the page as it is shown: inside its crop box, and along the paper when the page is turned', () => {
     const file = new PdfFile(searchablePdf(classic(), FOUR, undefined, WHEN).bytes);

@@ -90,5 +90,6 @@ test('Chinese area text joins Han and Chinese punctuation while retaining Latin 
     const line = (...texts) => texts.map(text => ({ text }));
     assert.equal(areaText([line('中文', '识'), line('别', '。', 'OCR', 'Book', 'Test')], 'chi_sim'), '中文识别。 OCR Book Test');
     assert.equal(areaText([line('繁體', '中', '文', '𠮷')], 'chi_tra'), '繁體中文𠮷');
+    assert.equal(areaText([line('她', '說', '“', '你', '好', '…', '”'), line('—', '又', '問', '‘', '好', '嗎', '？', '’', '小', '·', '王', 'OCR', 'Book')], 'chi_tra'), '她說“你好…”—又問‘好嗎？’小·王 OCR Book');
     assert.equal(areaText([line('中', '文')], 'eng'), '中 文');
 });
