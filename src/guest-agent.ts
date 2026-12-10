@@ -63,7 +63,9 @@ interface GuestWindow {
 // Executed ONLY inside Obsidian's existing isolated Web viewer guest. Keep this
 // function self-contained: never pass comments, tags, vault paths or host APIs.
 export function guestAgent(command: GuestCommand) {
-    const global = window as unknown as GuestWindow,
+    // The page's own document: this runs in the page, where Obsidian's activeDocument and createEl do not exist.
+    const page = window.document,
+        global = window as unknown as GuestWindow,
         key = '__obsidianAnnotatorRangeAgentV1';
     let existing: GuestAgentState | null | undefined = global[key],
         checkpoint: GuestCheckpoint | null | undefined = null;
@@ -74,8 +76,8 @@ export function guestAgent(command: GuestCommand) {
         }
         return null;
     }
-    if (existing?.owner === command.owner && existing.root !== document.body) {
-        if (!document.body) return { owner: command.owner, error: 'Page body is not ready.' };
+    if (existing?.owner === command.owner && existing.root !== page.body) {
+        if (!page.body) return { owner: command.owner, error: 'Page body is not ready.' };
         // A same-URL SPA can replace body without navigating the guest frame.
         // Preserve only public records/visibility and monotonic counters.
         checkpoint = existing.checkpoint?.();
@@ -86,7 +88,7 @@ export function guestAgent(command: GuestCommand) {
     if (existing?.owner !== command.owner) {
         existing?.destroy?.();
         const owner = command.owner,
-            root = document.body;
+            root = page.body;
         if (!root) return { owner, error: 'Page body is not ready.' };
         let selection: GuestSelection | null = null,
             selectionError: string | null = null,
@@ -125,7 +127,7 @@ export function guestAgent(command: GuestCommand) {
             return url.href;
         };
         const index = () => {
-            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
+            const walker = page.createTreeWalker(root, NodeFilter.SHOW_TEXT),
                 nodes: { node: Text; start: number; end: number }[] = [];
             let text = '',
                 next: Node | null,
@@ -164,7 +166,7 @@ export function guestAgent(command: GuestCommand) {
         };
         const point = (node: Node, offset: number) => {
             const parent = node.nodeType === 3 ? node.parentElement! : (node as Element),
-                before = document.createRange();
+                before = page.createRange();
             before.selectNodeContents(parent);
             before.setEnd(node, offset);
             return { container: xpath(parent), offset: before.toString().length };
@@ -178,7 +180,7 @@ export function guestAgent(command: GuestCommand) {
                 return null;
             };
             const selected = getSelection(),
-                focused = document.activeElement;
+                focused = page.activeElement;
             if (focused?.matches('iframe,frame,object,embed'))
                 return reject(
                     'Text inside an embedded frame is unavailable here. Open its source page in the Web viewer to annotate it.'
@@ -187,8 +189,8 @@ export function guestAgent(command: GuestCommand) {
             // Selection.toString still exposes the selected shadow text.
             if (
                 (selected?.isCollapsed && selected.toString().length > 0) ||
-                (selected?.anchorNode && selected.anchorNode.getRootNode() !== document) ||
-                (selected?.focusNode && selected.focusNode.getRootNode() !== document)
+                (selected?.anchorNode && selected.anchorNode.getRootNode() !== page) ||
+                (selected?.focusNode && selected.focusNode.getRootNode() !== page)
             )
                 return reject(
                     'Text inside a shadow-root component cannot be annotated in this reader yet. Select regular page text.'
@@ -215,7 +217,7 @@ export function guestAgent(command: GuestCommand) {
             const exact = range.toString();
             if (!exact.trim() || exact.length > 20000)
                 return reject('Select a non-empty passage of at most 20,000 characters.');
-            const before = document.createRange();
+            const before = page.createRange();
             before.selectNodeContents(root);
             before.setEnd(range.startContainer, range.startOffset);
             const start = before.toString().length,
@@ -295,7 +297,7 @@ export function guestAgent(command: GuestCommand) {
             const a = data.nodes.find(n => start >= n.start && start < n.end),
                 b = data.nodes.find(n => end > n.start && end <= n.end);
             if (!a || !b) throw Error('No text range');
-            const range = document.createRange();
+            const range = page.createRange();
             range.setStart(a.node, start - a.start);
             range.setEnd(b.node, end - b.start);
             return range;
@@ -374,7 +376,7 @@ export function guestAgent(command: GuestCommand) {
             if (!style) {
                 if (!rules) return;
                 style = new CSSStyleSheet();
-                document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+                page.adoptedStyleSheets = [...page.adoptedStyleSheets, style];
             }
             style.replaceSync(rules);
             styleRules = rules;
@@ -509,7 +511,7 @@ export function guestAgent(command: GuestCommand) {
                 return;
             // Hit-test only on clicks, never on scroll. Normal text selection and
             // unrelated page controls keep their existing behavior.
-            const hit = document.elementFromPoint?.(event.clientX, event.clientY);
+            const hit = page.elementFromPoint?.(event.clientX, event.clientY);
             const hits: string[] = [];
             // A kept picture is hit by the click's own target: it is an element, not a range of text.
             for (const item of framed)
@@ -544,7 +546,7 @@ export function guestAgent(command: GuestCommand) {
             menu = null;
         };
         const choose = (action: 'annotate' | 'highlight') => {
-            if (document.activeElement?.matches('iframe,frame,object,embed')) {
+            if (page.activeElement?.matches('iframe,frame,object,embed')) {
                 capture();
                 hideMenu();
                 return;
@@ -582,7 +584,7 @@ export function guestAgent(command: GuestCommand) {
             }
             const rect = selected.getRangeAt(0).getBoundingClientRect();
             hideMenu();
-            menu = document.createElement('div');
+            menu = page.createElement('div');
             menu.dataset.obsidianAnnotatorUi = owner;
             menu.setAttribute('role', 'toolbar');
             menu.setAttribute('aria-label', 'Annotation actions');
@@ -603,7 +605,7 @@ export function guestAgent(command: GuestCommand) {
                 ['annotate', 'Annotate (a)'],
                 ['highlight', 'Highlight (h)']
             ] as const) {
-                const button = document.createElement('button');
+                const button = page.createElement('button');
                 button.textContent = label;
                 button.setAttribute('aria-label', label);
                 Object.assign(button.style, {
@@ -701,7 +703,7 @@ export function guestAgent(command: GuestCommand) {
                 if (frame) window.cancelAnimationFrame(frame);
                 global.CSS?.highlights?.delete(highlightName);
                 for (const name of inkNames) global.CSS?.highlights?.delete(name);
-                if (style) document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
+                if (style) page.adoptedStyleSheets = page.adoptedStyleSheets.filter(sheet => sheet !== style);
                 ranges = [];
             },
             run(action: GuestCommand) {
@@ -770,7 +772,7 @@ export function guestAgent(command: GuestCommand) {
                     owner,
                     url: currentUrl(),
                     revision: revision(),
-                    title: document.title.slice(0, 1000),
+                    title: page.title.slice(0, 1000),
                     selection: selected,
                     selectionError,
                     statuses,
