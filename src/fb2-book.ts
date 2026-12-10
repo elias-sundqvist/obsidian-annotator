@@ -32,7 +32,6 @@ import type JSZip from 'jszip';
 import { bounded, pictureMime, type Chapter, type Publication } from './epub-book';
 import { passiveSvgImage } from './dom-source';
 import { digest } from './source';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { gatherChapters } from '../proofs/chapters.mjs';
 
 export const FB2_BYTE_LIMIT = 64 * 1024 * 1024;

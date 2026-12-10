@@ -4,7 +4,6 @@ import { inkLabel, inkOf, type InkLabels } from './ink';
 import { quoteOf } from './source';
 import { annotationKind, pictureOf, type SummaryContext } from './summary';
 import { areaWords, leadingImage } from './area';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { exportBlock, exportTitle } from '../proofs/reader.mjs';
 
 /**
@@ -84,9 +83,9 @@ export function annotationNotes(
         ];
         const body: string[] = [];
         // The passage is quoted by the checked exporter, so it cannot disturb the note around it.
-        if (quote) body.push((exportBlock(`quote|${ink}`, section, quote, '') as string[]).join('\n'), '');
+        if (quote) body.push(exportBlock(`quote|${ink}`, section, quote, '').join('\n'), '');
         if (row.text?.trim()) body.push(row.text.trim(), '');
-        for (const reply of replies) body.push((exportBlock('note', 'Reply', '', reply) as string[]).join('\n'), '');
+        for (const reply of replies) body.push(exportBlock('note', 'Reply', '', reply).join('\n'), '');
         const fallback =
                 kind === 'area' ? 'Area' : kind === 'drawing' ? 'Drawing' : kind === 'text' ? 'Text box' : 'Note',
             label = clean(oneLine(quote || picture.rest || fallback, 60)) || fallback;

@@ -1,7 +1,6 @@
 import type { Annotation } from './codec';
 import { areaFragment, areaOf, parseArea, type PageArea } from './area';
 import { drawingOf } from './drawing';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { pageTextKey } from '../proofs/reader.mjs';
 
 /**

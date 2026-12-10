@@ -36,15 +36,14 @@ import {
     type Run
 } from './citations';
 import type { WorkKey } from './reference-note';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import * as cite from '../proofs/citations.mjs';
 
 /** The checked decisions about citations (proofs/citations.bend). */
-const checked = cite as unknown as Checked & {
+const checked: Checked & {
     noteName(words: string): string;
     sameWork(a: WorkKey, b: WorkKey): boolean;
     addSource(sources: number[], source: number): number[];
-};
+} = cite;
 
 /** Several annotations added to one note, each with its ink where it has one, as one step. */
 function createMany(

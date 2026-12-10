@@ -1,5 +1,4 @@
 import type { Annotation } from './codec';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { areaFit, areaValid, areaMove, areaResize, AREA_FULL, AREA_LEAST } from '../proofs/reader.mjs';
 
 /**

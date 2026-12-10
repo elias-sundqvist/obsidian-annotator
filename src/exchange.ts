@@ -1,22 +1,18 @@
 // Hypothesis JSON envelope observed in hypothesis/client a7b7400d0d706d4357ec37c2a3610b25dcca89d5.
 // JSON syntax/native projections are tested trusted edges, not new Bend proofs.
 import { create, readAll, type Annotation } from './codec';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { parseDocument, updateAnnotation } from '../proofs/bridge.mjs';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
-import { parseJson, stringifyJson, projectJson, array, list } from '../proofs/typed-annotations.mjs';
+import {
+    parseJson,
+    stringifyJson,
+    projectJson,
+    array,
+    list,
+    type JObject,
+    type Json,
+    type JsonPair
+} from '../proofs/typed-annotations.mjs';
 
-interface Json {
-    $: string;
-    members?: unknown;
-    items?: unknown;
-    [key: string]: unknown;
-}
-interface JsonPair {
-    $: string;
-    key: string;
-    value: Json;
-}
 function entries(value: Json): JsonPair[] {
     if (value?.$ !== 'JObject') throw new Error('Expected a JSON object');
     return array(value.members);
@@ -27,10 +23,11 @@ function get(value: Json, key: string): Json | undefined {
 function set(value: Json, key: string, child: Json): Json {
     const pairs = entries(value),
         index = pairs.findIndex(pair => pair.key === key);
-    const pair = { $: 'JsonPair', key, value: child };
+    const pair: JsonPair = { $: 'JsonPair', key, value: child };
     if (index < 0) pairs.push(pair);
     else pairs[index] = pair;
-    return { ...value, members: list(pairs) };
+    // `entries` took it for an object.
+    return { ...(value as JObject), members: list(pairs) };
 }
 const json = (value: unknown) => parseJson(JSON.stringify(value));
 function localId(id: string): string {
@@ -83,15 +80,18 @@ function canonical(value: Json): string {
 function exportRecord(row: Annotation, stored: string, origins: Map<string, string>): Json {
     const origin = provenance(row);
     let record = parseJson(origin?.original || stored);
-    if (!origin) record = { ...record, members: list(entries(record).filter(pair => !privateKey(pair.key))) };
-    const baseline = origin ? JSON.parse(origin.baseline) : undefined;
-    const originalObject = origin ? JSON.parse(origin.original) : undefined;
+    // A stored annotation is an object (`entries` refuses anything else).
+    if (!origin)
+        record = { ...(record as JObject), members: list(entries(record).filter(pair => !privateKey(pair.key))) };
+    // The annotation as it read when imported, and the record it was imported from: both are there with `origin`.
+    const baseline = origin ? (JSON.parse(origin.baseline) as Annotation) : undefined;
+    const originalObject = origin ? (JSON.parse(origin.original) as { references: string[] }) : undefined;
     const referenceIds = new Map<string, string>(
-        (baseline?.references || []).map((id: string, index: number) => [id, originalObject.references[index]])
+        (baseline?.references || []).map((id: string, index: number) => [id, originalObject!.references[index]])
     );
     for (const [key, value] of Object.entries(row)) {
         if (privateKey(key)) continue;
-        if (origin && (key === 'id' || JSON.stringify(value) === JSON.stringify(baseline[key]))) continue;
+        if (origin && (key === 'id' || JSON.stringify(value) === JSON.stringify(baseline![key]))) continue;
         // Loaded identity defaults are virtual; explicit stored provenance wins.
         if (!origin && ['group', 'user', 'user_info', 'permissions'].includes(key) && get(record, key)) continue;
         const projected =
@@ -107,15 +107,19 @@ export function importHypothesis(
     const envelope = parseJson(raw),
         records = get(envelope, 'annotations');
     if (records?.$ !== 'JArray') throw new Error('Not a Hypothesis JSON export: expected an annotations array');
-    const ownExport = get(envelope, 'client_version')?.value === CLIENT_VERSION;
-    const header = { ...envelope, members: list(entries(envelope).filter(pair => pair.key !== 'annotations')) };
+    const ownExport = (get(envelope, 'client_version') as { value?: unknown } | undefined)?.value === CLIENT_VERSION;
+    // `get` took the envelope for an object.
+    const header = {
+        ...(envelope as JObject),
+        members: list(entries(envelope).filter(pair => pair.key !== 'annotations'))
+    };
     let next = source,
         imported = 0,
         duplicates = 0;
     const seen = new Set<string>();
     for (const record of array(records.items)) {
         const original = stringifyJson(record),
-            payload = JSON.parse(original);
+            payload = JSON.parse(original) as Record<string, unknown>;
         if (typeof payload.id !== 'string' || !payload.id)
             throw new Error('Imported annotation requires its original ID');
         if (seen.has(payload.id)) throw new Error(`Duplicate export ID ${payload.id}`);
@@ -127,7 +131,7 @@ export function importHypothesis(
         const id = resolveId(payload.id),
             existing = rows.find(row => row.id === id);
         if (ownExport && existing) {
-            const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id);
+            const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id)!;
             const origins = new Map<string, string>(rows.map(row => [row.id, provenance(row)?.id || row.id]));
             if (canonical(exportRecord(existing, block.fields.json, origins)) !== canonical(record))
                 throw new Error(`Incoming annotation ${payload.id} differs from its local export; resolve explicitly`);
@@ -138,7 +142,7 @@ export function importHypothesis(
             const origin = provenance(existing);
             if (!origin || origin.id !== payload.id) throw new Error(`Local ID collision for ${payload.id}`);
             if (canonical(parseJson(origin.original)) !== canonical(record)) {
-                const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id);
+                const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id)!;
                 const origins = new Map<string, string>(rows.map(row => [row.id, provenance(row)?.id || row.id]));
                 if (canonical(exportRecord(existing, block.fields.json, origins)) !== canonical(record))
                     throw new Error(
@@ -160,8 +164,8 @@ export function importHypothesis(
             id,
             ...(needsSource ? { target: [{ source: payload.uri }] } : {}),
             ...(refs ? { references: refs.map(resolveId) } : {})
-        });
-        const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id);
+        } as Annotation);
+        const block = parseDocument(next).blocks.find((item: { id: string }) => item.id === id)!;
         let stored = parseJson(block.fields.json);
         // Retain exact typed subtrees for fields not normalized by the local backend.
         for (const pair of entries(record))

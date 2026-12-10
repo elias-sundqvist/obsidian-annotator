@@ -5,7 +5,6 @@ import { quoteOf } from './source';
 import { areaWords, leadingImage, regionNote } from './area';
 import { drawingOf } from './drawing';
 import { textBoxOf } from './text-box';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { arrange, exportBlock, exportTitle } from '../proofs/reader.mjs';
 
 /**
@@ -118,7 +117,7 @@ export function annotationMarkdown(
         // A user template is the user's own Markdown; {{quoted}} still goes through the checked block quoting.
         const values: Record<string, string> = {
             // What an area "quotes" is its picture.
-            quoted: quote ? (exportBlock('', '', quote, '') as string[]).join('\n') : picture.image,
+            quoted: quote ? exportBlock('', '', quote, '').join('\n') : picture.image,
             image: picture.image,
             // For an area, the words that lay inside it.
             quote: exportTitle(quote || areaWords(row))

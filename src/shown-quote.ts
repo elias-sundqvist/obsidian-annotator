@@ -1,4 +1,3 @@
-// @ts-expect-error A small untyped helper shared with the proofs' bridge.
 import { displayText, readDisplayText, squashed } from '../proofs/display-text.mjs';
 
 /**

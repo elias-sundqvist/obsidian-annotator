@@ -1,6 +1,5 @@
 import type { Annotation } from './codec';
 import { styleOf } from './mark-style';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { inkKey, inkShortcut } from '../proofs/reader.mjs';
 
 /**
@@ -29,11 +28,11 @@ export function isInk(value: unknown): value is Ink {
     return typeof value === 'string' && (INKS as readonly string[]).includes(value);
 }
 export function inkOf(annotation: { [key: string]: unknown } | null | undefined): Ink {
-    return inkKey(annotation?.color) as Ink;
+    return inkKey(annotation?.color);
 }
 /** The ink a 1–6 shortcut or swatch position selects. */
 export function inkAt(position: number): Ink | null {
-    return inkShortcut(position) as Ink | null;
+    return inkShortcut(position);
 }
 
 /** User-facing names ("Key idea", "Question"…) layered over the fixed keys. */

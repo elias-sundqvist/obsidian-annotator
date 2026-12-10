@@ -1,4 +1,3 @@
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { scanWords, AREA_FULL, SCAN_BOXES } from '../proofs/reader.mjs';
 import type { PageArea } from './area';
 import type { ScanWord } from './pdf-searchable';

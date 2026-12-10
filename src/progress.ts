@@ -3,7 +3,6 @@
  * ("12/340"), how far through a book ("37%"), a time in a recording ("12:34", "1:02:03"). Written on leaving a
  * source; read back so that another device opens where this one left off.
  */
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { bookTotal, bookPlace as bookPlaceAt, bookBefore } from '../proofs/reader.mjs';
 export type Progress =
     | { kind: 'page'; page: number; pages: number }

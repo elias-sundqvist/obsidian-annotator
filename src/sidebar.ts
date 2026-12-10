@@ -26,7 +26,6 @@ import { MARK_STYLES, STYLE_NAMES, styleIcon, styleOf } from './mark-style';
 import { createCommentEditor, type CommentEditor } from './rich-editor';
 import { describePages } from './page-ranges';
 import { keyLabel } from './selection-keys';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { arrange, tabs as partitionTabs } from '../proofs/reader.mjs';
 
 type Tab = 'annotations' | 'notes';

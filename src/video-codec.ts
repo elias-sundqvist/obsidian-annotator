@@ -1,5 +1,4 @@
 // Tested host boundary over the separately checked Bend timestamp modules.
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import * as Bridge from '../proofs/video-crud.mjs';
 export interface VideoRecord {
     kind: 'video';

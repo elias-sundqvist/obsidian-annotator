@@ -1,6 +1,5 @@
 import type { Annotation } from './codec';
 import { AREA_MINIMUM, areaOf, areaSelector, type PageArea } from './area';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { spanShift, strokeHeld, strokeThin, strokeBox } from '../proofs/reader.mjs';
 
 /**
@@ -111,7 +110,7 @@ export function drawingArea(drawing: Drawing): PageArea {
         // The box that holds every point of the line (proofs/stroke.bend, law stroke_box_holds), widened by half the pen.
         // A drawing from elsewhere whose points are not whole numbers is measured here instead.
         const half = pen / 2,
-            box = strokeBox(points) as { left: number; top: number; right: number; bottom: number } | null;
+            box = strokeBox(points);
         if (box) {
             left = Math.min(left, box.left - half);
             right = Math.max(right, box.right + half);

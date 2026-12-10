@@ -1,19 +1,28 @@
 // The JS/native host boundary remains tested rather than formally proved.
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
-import { parseDocument, updateAnnotation, inspectDocument } from '../proofs/bridge.mjs';
+import {
+    parseDocument,
+    updateAnnotation,
+    inspectDocument,
+    type Block,
+    type InspectedDocument
+} from '../proofs/bridge.mjs';
 // The bridge's counters and switches, for measurement (`test/support/codec-bench.mjs`).
 // The app does not touch them: every shortcut stays as the bridge ships it.
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 export { inspections } from '../proofs/bridge.mjs';
-// The directive must sit on the line above the import, so the import stays on one line.
-// prettier-ignore
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
-import { array, list, parseJson, stringifyJson, projectJson, visibleTags, loadAnnotation, loadedObject } from '../proofs/typed-annotations.mjs';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
+import {
+    array,
+    list,
+    parseJson,
+    stringifyJson,
+    projectJson,
+    visibleTags,
+    loadAnnotation,
+    loadedObject,
+    type JObject,
+    type JsonPair
+} from '../proofs/typed-annotations.mjs';
 import { createTypedAnnotation, deleteTypedAnnotation } from '../proofs/typed-crud.mjs';
-// @ts-expect-error A small untyped helper shared with the proofs' bridge.
 import { displayText, readDisplayText, shownPassage } from '../proofs/display-text.mjs';
-// @ts-expect-error The proofs' JavaScript wrappers carry no type declarations.
 import { recolorJson, pageTextJson, pageTextKey, storedPageText } from '../proofs/reader.mjs';
 import { editedQuote, quoteText, visibleQuote, withQuote } from './shown-quote';
 import { headingLine, namedHeading, noteHeadings, placeUnder, sectionOf } from './note-place';
@@ -53,16 +62,7 @@ function frozen<T>(value: T): T {
     }
     return value;
 }
-interface StoredBlock {
-    id: string;
-    fields: {
-        json: string;
-        display: unknown;
-        comment: { $: string; value: unknown };
-        tags: { $: string; value: string };
-    };
-}
-function annotationOf(block: StoredBlock): Annotation {
+function annotationOf(block: Block): Annotation {
     const fields = block.fields,
         known = loaded.get(fields);
     if (known) return { ...known };
@@ -81,12 +81,12 @@ function annotationOf(block: StoredBlock): Annotation {
     return { ...annotation };
 }
 export function readAll(source: string): Annotation[] {
-    return parseDocument(source).blocks.map((block: StoredBlock) => annotationOf(block));
+    return parseDocument(source).blocks.map(block => annotationOf(block));
 }
 /** The passage an annotation stores, as its visible line is written from it. */
 const storedQuote = (row: Annotation) =>
     row.target?.flatMap(target => target.selector || []).find(selector => selector.type === 'TextQuoteSelector')?.exact;
-const visibleLine = (block: StoredBlock) => array(block.fields.display).join('\n');
+const visibleLine = (block: Block) => array(block.fields.display).join('\n');
 /**
  * The readers' own quotes of a note (shown-quote.ts): for each annotation
  * whose visible words are not its stored passage, its ID and those words.
@@ -96,7 +96,7 @@ const visibleLine = (block: StoredBlock) => array(block.fields.display).join('\n
  * The words a heading made for an annotation starts from: the reader's own quote, else the visible line's words when
  * they are the stored passage with white space put back (a PDF's line ends), else none (its stored passage is used).
  */
-function quotedWords(block: StoredBlock, edited: Map<string, string>): string | null {
+function quotedWords(block: Block, edited: Map<string, string>): string | null {
     const mine = edited.get(block.id);
     if (mine !== undefined) return mine;
     try {
@@ -107,7 +107,7 @@ function quotedWords(block: StoredBlock, edited: Map<string, string>): string | 
         return null;
     }
 }
-function quoteEdits(blocks: StoredBlock[]): [string, string][] {
+function quoteEdits(blocks: readonly Block[]): [string, string][] {
     const out: [string, string][] = [],
         seen = new Set<string>();
     for (const block of blocks) {
@@ -141,15 +141,15 @@ export function readSome(source: string): {
     /** The readers' own quotes, by annotation ID; left out when there are none. */
     quotes?: [string, string][];
 } {
-    const withQuotes = <T extends object>(result: T, blocks: StoredBlock[]): T & { quotes?: [string, string][] } => {
+    const withQuotes = <T extends object>(result: T, blocks: readonly Block[]): T & { quotes?: [string, string][] } => {
         const quotes = quoteEdits(blocks);
         return quotes.length ? { ...result, quotes } : result;
     };
     try {
-        const blocks: StoredBlock[] = parseDocument(source).blocks;
+        const blocks = parseDocument(source).blocks;
         return withQuotes({ records: blocks.map(block => annotationOf(block)), problems: [] }, blocks);
     } catch (whole) {
-        let parsed: { blocks: StoredBlock[]; diagnostics: NoteProblem[] };
+        let parsed: InspectedDocument;
         try {
             parsed = inspectDocument(source);
         } catch {
@@ -299,7 +299,7 @@ export function setPageText(source: string, id: string, size: string | null): st
  * reads back exactly as it read before.
  */
 export function requote(source: string, id: string, text: string | null): string {
-    const block: StoredBlock | undefined = parseDocument(source).blocks.find((row: { id: string }) => row.id === id);
+    const block = parseDocument(source).blocks.find((row: { id: string }) => row.id === id);
     if (!block) throw new Error('Annotation was removed externally; reload before editing its quote.');
     const before = annotationOf(block),
         exact = storedQuote(before);
@@ -347,7 +347,7 @@ export function remove(source: string, id: string): string {
 
 /** The annotations' own headings in a note the checked reader takes wholly. */
 function headingsIn(source: string, options: HeadingOptions): OwnedHeading[] {
-    return ownedHeadings(source, parseDocument(source).blocks as { id: string; start: number }[], options);
+    return ownedHeadings(source, parseDocument(source).blocks, options);
 }
 const headingTexts = (source: string, options: HeadingOptions) =>
     new Map(headingsIn(source, options).map(heading => [heading.id, heading.text]));
@@ -474,7 +474,7 @@ export function headingFor(
     id: string,
     options: HeadingOptions
 ): { heading: string | null; suggested: string } {
-    const blocks: StoredBlock[] = parseDocument(source).blocks,
+    const blocks = parseDocument(source).blocks,
         block = blocks.find(row => row.id === id);
     if (!block) throw new Error('Annotation was removed externally; reload before naming its heading.');
     const own = headingsIn(source, options).find(heading => heading.id === id),
@@ -502,8 +502,7 @@ function headingInsert(source: string, start: number, eol: string, line: string)
  * that heading's line (and, when one is added or taken away, the blank line after it) changes.
  */
 export function renameHeading(source: string, id: string, text: string | null, options: HeadingOptions): string {
-    const block = parseDocument(source).blocks.find((row: { id: string }) => row.id === id) as
-        (StoredBlock & { start: number; eol: string }) | undefined;
+    const block = parseDocument(source).blocks.find((row: { id: string }) => row.id === id);
     if (!block) throw new Error('Annotation was removed externally; reload before naming its heading.');
     const was = headingTexts(source, options),
         own = headingsIn(source, options).find(heading => heading.id === id),
@@ -532,7 +531,7 @@ export function renameHeading(source: string, id: string, text: string | null, o
  * had are as they were.
  */
 export function addHeadings(source: string, options: HeadingOptions): { source: string; added: number } {
-    const blocks = parseDocument(source).blocks as (StoredBlock & { start: number; eol: string })[],
+    const blocks = parseDocument(source).blocks,
         was = headingTexts(source, options),
         edited = new Map(quoteEdits(blocks)),
         taken = takenHeadings(source, options),
@@ -628,7 +627,7 @@ export function moveUnderHeading(
         text = `${source}${gap}${headingLine(named, under)}${ending}`;
         heading = true;
     }
-    const blocks = parseDocument(text).blocks as (StoredBlock & { start: number; end: number; raw: string })[],
+    const blocks = parseDocument(text).blocks,
         owned = ownIn(text),
         ownedAbove = new Map(owned.map(own => [own.to, own.from])),
         plan = moveUnder(
@@ -649,7 +648,7 @@ export function moveUnderHeading(
         sorted = (items: string[]) => [...items].sort();
     if (JSON.stringify(sorted(rows(result))) !== JSON.stringify(sorted(rows(source))))
         refuse('how an annotation reads');
-    const after = parseDocument(result).blocks as (StoredBlock & { start: number; end: number; raw: string })[],
+    const after = parseDocument(result).blocks,
         body = (raw: string) => raw.replace(/(?:\r?\n)+$/, '');
     if (
         JSON.stringify(sorted(after.map(block => body(block.raw)))) !==
@@ -752,8 +751,9 @@ export function write(
 ): string {
     const current = readAll(source).find(row => row.id === annotation.id);
     if (!current) return createTypedAnnotation(source, annotation, annotation.id, settings, shown ?? null).source;
-    const block = parseDocument(source).blocks.find((row: { id: string }) => row.id === annotation.id);
-    const original = parseJson(block.fields.json);
+    // The block is there (the annotation was just read from it), and a block's annotation-json is always an object.
+    const block = parseDocument(source).blocks.find((row: { id: string }) => row.id === annotation.id)!;
+    const original = parseJson(block.fields.json) as JObject;
     const members = array(original.members);
     const changes = Object.entries(annotation).filter(
         ([key, value]) =>
@@ -762,11 +762,15 @@ export function write(
     for (const [key, value] of changes) {
         if (value === undefined) throw new Error(`Cannot store undefined field ${key}`);
         const index = members.findIndex((member: { key: string }) => member.key === key);
-        const member = { $: 'JsonPair', key, value: projectJson(index < 0 ? undefined : members[index].value, value) };
+        const member: JsonPair = {
+            $: 'JsonPair',
+            key,
+            value: projectJson(index < 0 ? undefined : members[index].value, value)
+        };
         if (index < 0) members.push(member);
         else members[index] = member;
     }
-    const patch: Record<string, unknown> = {
+    const patch: { comment: string[]; tags: string; json?: string; display?: string } = {
         comment: (annotation.text ?? current.text).split('\n'),
         tags: visibleTags(annotation.tags ?? current.tags)
     };
