@@ -534,7 +534,7 @@ export async function fictionPublication(book: FictionText): Promise<Publication
     const met = new Map<string, number>();
     await Promise.all(
         drafts.map(draft => {
-            if (!draft.trail.length || byId.has(draft)) return null;
+            if (!draft.trail.length || byId.has(draft)) return Promise.resolve();
             const key = JSON.stringify(draft.trail),
                 nth = (met.get(key) || 0) + 1;
             met.set(key, nth);

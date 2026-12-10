@@ -1136,8 +1136,8 @@ export async function kindleFont(record: Uint8Array): Promise<Uint8Array | null>
             for (let at = 0; at < Math.min(1040, data.length); at++) data[at] ^= record[keyStart + (at % keyLength)];
         }
         if (flags & 1) {
-            const Inflate = (globalThis as { DecompressionStream?: new (format: string) => TransformStream })
-                .DecompressionStream;
+            // Not every platform the plugin runs on has it (iOS before 16.4): there the font is not given.
+            const Inflate = typeof DecompressionStream === 'undefined' ? undefined : DecompressionStream;
             if (!Inflate) return null;
             try {
                 const reader = new Blob([data.slice().buffer]).stream().pipeThrough(new Inflate('deflate')).getReader(),
@@ -1149,7 +1149,7 @@ export async function kindleFont(record: Uint8Array): Promise<Uint8Array | null>
                         void reader.cancel();
                         return null;
                     }
-                    parts.push(step.value as Uint8Array);
+                    parts.push(step.value);
                 }
                 data = new Uint8Array(total);
                 total = 0;
