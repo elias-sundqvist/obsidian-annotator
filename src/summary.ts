@@ -183,7 +183,7 @@ export function summaryMarkdown(
     const entries = quoted.map(node => {
         const section = context.section(node.annotation!);
         if (section) labels.set(section.key, section.label);
-        return { id: node.id, section: section?.key || '', color: inkOf(node.annotation!), quoted: true };
+        return { id: node.id, section: section?.key || '', color: inkOf(node.annotation), quoted: true };
     });
     const grouped = labels.size > 0;
     for (const row of arrange(entries, [], grouped) as ({ header: string } | { card: string })[]) {

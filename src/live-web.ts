@@ -204,7 +204,7 @@ export class LiveWebHost {
                                       : { type: selector.type, start: selector.start, end: selector.end }
                               )
                       }))
-                      .concat(pictures as never[])
+                      .concat(pictures)
                 : undefined;
         const result = (await this.guest.executeJavaScript(
             `(${guestAgent.toString()})(${JSON.stringify({ owner: this.owner, type, annotations, visible: this.visible, menu: false, figures: this.figures, figureSeen: this.figureSeen, ...(intentVersion === undefined ? {} : { intentVersion }), ...(this.revealId && Date.now() < this.revealUntil ? { reveal: this.revealId } : {}) })})`,
@@ -469,7 +469,7 @@ export class LiveWebHost {
         if (capture.image) {
             try {
                 preview = URL.createObjectURL(
-                    new Blob([capture.image.bytes.slice().buffer as ArrayBuffer], { type: capture.image.mime })
+                    new Blob([capture.image.bytes.slice().buffer], { type: capture.image.mime })
                 );
                 const shown = page.createElement('img');
                 shown.className = 'annotator-figure-preview';

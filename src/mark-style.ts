@@ -95,7 +95,7 @@ export function nextStyle(style: MarkStyle): MarkStyle {
 /** A style's icon as the host draws its own (`svg.svg-icon`, stroked in the text colour), built from the paths above. */
 export function styleIcon(document: Document, style: MarkStyle): SVGSVGElement {
     const SVG = 'http://www.w3.org/2000/svg',
-        icon = document.createElementNS(SVG, 'svg') as SVGSVGElement;
+        icon = document.createElementNS(SVG, 'svg');
     icon.setAttribute('class', 'svg-icon annotator-style-icon');
     icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('fill', 'none');

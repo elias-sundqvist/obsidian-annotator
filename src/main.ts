@@ -2165,7 +2165,7 @@ export default class AnnotatorPlugin extends Plugin {
         this.refresh();
     }
     private guest(view: View): GuestElement | null {
-        const element = view.containerEl.querySelector('webview') as GuestElement | null;
+        const element = view.containerEl.querySelector<GuestElement>('webview');
         return element && typeof element.executeJavaScript === 'function' && typeof element.getURL === 'function'
             ? element
             : null;
@@ -2930,8 +2930,7 @@ export default class AnnotatorPlugin extends Plugin {
      * property where the note has only that; null when its properties name none.
      */
     private sourcePropertyOf(note: TFile): string | null {
-        const frontmatter = this.app.metadataCache.getFileCache(note)?.frontmatter as
-            Record<string, unknown> | undefined;
+        const frontmatter = this.app.metadataCache.getFileCache(note)?.frontmatter;
         if (!frontmatter) return null;
         const alias = this.display.targetAlias;
         if (
@@ -3271,8 +3270,7 @@ export default class AnnotatorPlugin extends Plugin {
     private madeRanges = new WeakMap<TFile, PageRange>();
     /** What a note's `annotation-pages` says: a range, why it is not one, or null when it says nothing. */
     private pagesOf(note: TFile): { range: PageRange } | { error: string } | null {
-        const frontmatter = this.app.metadataCache.getFileCache(note)?.frontmatter as
-            Record<string, unknown> | undefined;
+        const frontmatter = this.app.metadataCache.getFileCache(note)?.frontmatter;
         if (!frontmatter) {
             const made = this.madeRanges.get(note);
             return made ? { range: made } : null;
@@ -3728,7 +3726,7 @@ export default class AnnotatorPlugin extends Plugin {
                 typeof here === 'number'
                     ? rows.findIndex(row => {
                           try {
-                              return (host?.progress?.(row) ?? -1) >= here!;
+                              return (host?.progress?.(row) ?? -1) >= here;
                           } catch {
                               return false;
                           }
@@ -4071,7 +4069,7 @@ export default class AnnotatorPlugin extends Plugin {
                     .setTitle('Copy quote')
                     .setIcon('quote')
                     .onClick(() => {
-                        void this.copyText(shown!, 'Quote copied.');
+                        void this.copyText(shown, 'Quote copied.');
                     })
             );
         // A marked area: its picture can be copied as an image, embedded elsewhere, or opened.
@@ -4716,7 +4714,7 @@ export default class AnnotatorPlugin extends Plugin {
                     `${title}${about ? ` ${about}` : ''} picture.${extension}`,
                     note.path
                 );
-                await this.vaultWrite.createBinary(path, capture.image.bytes.slice().buffer as ArrayBuffer);
+                await this.vaultWrite.createBinary(path, capture.image.bytes.slice().buffer);
                 written = path;
                 picture = `![[${path}]]`;
             } else
@@ -4875,7 +4873,7 @@ export default class AnnotatorPlugin extends Plugin {
                     ...identity,
                     target: [{ source: identity.uri, selector: drawingSelectors(drawing) }],
                     nativePdf: { version: 1, page: drawing.page }
-                } as Annotation
+                }
             }));
             // Each drawing goes into the note of its page; one on a page no note holds keeps them all from being saved.
             const { groups, outside } = await this.notesForNew(file, rows, row => storedPage(row.annotation));
@@ -5407,7 +5405,7 @@ export default class AnnotatorPlugin extends Plugin {
                 if (!this.noteMatchesSource(note, file)) throw new Error('The annotation note target changed.');
                 if ((await this.codec.readAll(source)).some(row => row.id === annotation.id)) return source;
                 const { color: _color, ...plain } = annotation,
-                    restored = await this.codec.create(source, plain as Annotation, { ...this.markdown }, heading);
+                    restored = await this.codec.create(source, plain, { ...this.markdown }, heading);
                 return inkOf(annotation) === DEFAULT_INK
                     ? restored
                     : await this.codec.recolor(restored, annotation.id, inkOf(annotation));
@@ -5722,7 +5720,7 @@ export default class AnnotatorPlugin extends Plugin {
         this.floating = null;
         let host: SourceHost | undefined;
         try {
-            host = this.hostFor(file!);
+            host = this.hostFor(file);
         } catch {
             host = undefined;
         }
@@ -5758,7 +5756,7 @@ export default class AnnotatorPlugin extends Plugin {
             : this.selection?.exact ||
               annotationQuote(this.editing!.annotation)?.exact ||
               (region ? `Area on page ${region.page}` : figure ? areaWords(editing!.annotation) || 'Picture' : '');
-        if (editing && !typed) quote = this.shownQuote(file!, editing.annotation) || quote;
+        if (editing && !typed) quote = this.shownQuote(file, editing.annotation) || quote;
         const live = () => !this.stopped && this.editMode && session === `${this.currentFile}:${this.editorSessionKey}`;
         this.floating = FloatingComposer.open({
             app: this.app,
@@ -5766,7 +5764,7 @@ export default class AnnotatorPlugin extends Plugin {
             mobile: Platform.isMobile,
             sheet: Platform.isPhone,
             session,
-            note: this.editing ? this.noteHolding(file!, this.editing.annotation.id) : this.shownNote(file!),
+            note: this.editing ? this.noteHolding(file, this.editing.annotation.id) : this.shownNote(file),
             kind: typed
                 ? `Text box · page ${typed.area.page}`
                 : region
@@ -5786,9 +5784,9 @@ export default class AnnotatorPlugin extends Plugin {
                 comment: this.comment,
                 tags: this.tagInput,
                 busy: this.busy,
-                blocked: !!this.notes.get(file!)?.error
+                blocked: !!this.notes.get(file)?.error
             }),
-            suggestions: () => this.tagSuggestions(file!),
+            suggestions: () => this.tagSuggestions(file),
             setInk: ink => {
                 if (live()) this.setInk(ink);
             },
@@ -9607,10 +9605,7 @@ export default class AnnotatorPlugin extends Plugin {
     noteTitle(note: TFile | null | undefined): string {
         const name = this.display.titleProperty;
         if (!name || !note) return '';
-        return titleFromProperty(
-            this.app.metadataCache.getFileCache(note)?.frontmatter as Record<string, unknown> | undefined,
-            name
-        );
+        return titleFromProperty(this.app.metadataCache.getFileCache(note)?.frontmatter, name);
     }
     /** What Annotator calls an annotation note: its title, else its name without the endings that say what it annotates. */
     noteName(note: TFile): string {

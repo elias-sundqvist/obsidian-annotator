@@ -40,7 +40,7 @@ export function readerPreferences(value: unknown): ReaderPreferences {
     const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
     const percent = (key: string, fallback: number, max: number) =>
         typeof raw[key] === 'number' && Number.isFinite(raw[key])
-            ? Math.max(key === 'sepia' ? 0 : 50, Math.min(max, raw[key] as number))
+            ? Math.max(key === 'sepia' ? 0 : 50, Math.min(max, raw[key]))
             : fallback;
     return {
         brightness: percent('brightness', 100, 150),

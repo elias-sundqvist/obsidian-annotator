@@ -23,7 +23,7 @@ export class LogicHost {
         if (this.stopped) return Promise.reject(new Error('The plugin has been unloaded.'));
         const request: LogicRequest = { id: ++this.serial, name, args };
         return new Promise((resolve, reject) => {
-            this.pending.set(request.id, { request, resolve: resolve as (value: unknown) => void, reject });
+            this.pending.set(request.id, { request, resolve: resolve, reject });
             try {
                 (this.port ||= this.open()).post(request);
             } catch (error) {

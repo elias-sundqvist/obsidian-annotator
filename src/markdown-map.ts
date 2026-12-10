@@ -42,8 +42,8 @@ export function markdownProjection(source: string): MarkdownProjection {
                         ? match[0]
                         : decodeString(match[0]);
             for (let i = 0; i < decoded.length; i++) {
-                starts.push(offset + match.index!);
-                ends.push(offset + match.index! + match[0].length);
+                starts.push(offset + match.index);
+                ends.push(offset + match.index + match[0].length);
             }
             value += decoded;
         }

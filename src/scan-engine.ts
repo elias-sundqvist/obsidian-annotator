@@ -68,7 +68,7 @@ export class Recogniser {
         const bitmap = typeof ImageBitmap !== 'undefined' && picture instanceof ImageBitmap;
         const reply = await this.ask(
             { id: 0, op: 'read', picture },
-            bitmap ? [picture as ImageBitmap] : [(picture as PagePicture).data.buffer as ArrayBuffer]
+            bitmap ? [picture] : [(picture as PagePicture).data.buffer as ArrayBuffer]
         );
         if (!('lines' in reply)) throw new Error('The recogniser gave no answer.');
         return { lines: reply.lines, width: reply.width, height: reply.height, memory: reply.memory };

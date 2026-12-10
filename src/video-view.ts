@@ -1609,7 +1609,7 @@ export class VideoView extends FileView {
                         value: draft.comment,
                         placeholder: 'Write a note. Markdown, [[links]] and #tags work.',
                         label,
-                        file: this.file as TFile | null,
+                        file: this.file,
                         handlers: {
                             change: value => {
                                 draft.comment = value;
@@ -1650,11 +1650,7 @@ export class VideoView extends FileView {
                         }
                     });
                     rich.el.addEventListener('focusout', event => {
-                        if (
-                            scoped &&
-                            keymap &&
-                            !rich!.el.contains((event as FocusEvent).relatedTarget as Node | null)
-                        ) {
+                        if (scoped && keymap && !rich.el.contains(event.relatedTarget as Node | null)) {
                             keymap.popScope(scope);
                             scoped = false;
                         }
@@ -1667,7 +1663,7 @@ export class VideoView extends FileView {
                     };
                     if (writing)
                         queueMicrotask(() => {
-                            if (this.commentEditor === rich) rich!.focus();
+                            if (this.commentEditor === rich) rich.focus();
                         });
                     return rich.el;
                 }

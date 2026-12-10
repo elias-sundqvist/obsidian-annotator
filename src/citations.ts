@@ -433,7 +433,7 @@ function nameOrder(texts: string[]): NameOrder {
 }
 const YEARS = /(?<![\p{L}\d:/.\-–−])(1[5-9]\d\d|20\d\d)([a-z])?(?![\d\p{L}]|[-–−]\d|\.\d|\/)/gu;
 function yearsIn(text: string): { at: number; year: string }[] {
-    return [...text.matchAll(YEARS)].map(found => ({ at: found.index!, year: found[1] + (found[2] || '') }));
+    return [...text.matchAll(YEARS)].map(found => ({ at: found.index, year: found[1] + (found[2] || '') }));
 }
 /** Where an entry's authors end and the rest (year, title) begins. */
 function authorsEnd(text: string, order: NameOrder): number {
@@ -453,9 +453,9 @@ function authorsEnd(text: string, order: NameOrder): number {
         if (!before) continue;
         if (order === 'surname,' && /^\p{Lu}{1,3}$/u.test(before)) {
             // "Okafor, N. & Lindqvist, Å. Title…": the authors go on while another "Surname, I." follows, and end at "et al."
-            const rest = text.slice(stop.index! + 1);
+            const rest = text.slice(stop.index + 1);
             const others = /^\s*et\s+al\b\.?/i.exec(rest);
-            if (others) return stop.index! + 1 + others[0].length - 1;
+            if (others) return stop.index + 1 + others[0].length - 1;
             if (/^(?:\s*-?\p{Lu}\.)/u.test(rest)) continue;
             if (
                 /^\s*,?\s*(?:and\s+|&\s*|\.\.\.\s*|…\s*)?(?:(?:van|von|de|der|den|del|di|da|du|la|le)\s+)*\p{Lu}[\p{L}’'-]+(?:\s+[\p{L}’'-]+){0,2},\s*(?:\p{Lu}(?!\p{L})|\p{Lu}\p{Ll}+\s*[,.&])/u.test(
@@ -463,11 +463,11 @@ function authorsEnd(text: string, order: NameOrder): number {
                 )
             )
                 continue;
-            return stop.index!;
+            return stop.index;
         }
         if (order !== 'surname initials' && /^\p{Lu}$/u.test(before)) continue;
         if (/^(?:jr|sr|st|dr|eds?|mr|mrs|ms|prof)$/i.test(before)) continue;
-        return stop.index!;
+        return stop.index;
     }
     return Math.min(text.length, 160);
 }
@@ -636,7 +636,7 @@ export function readList(
         }
     }
     const stripped = texts.map((text, at) => {
-        const label = divided!.labels[groups[at][0]];
+        const label = divided.labels[groups[at][0]];
         if (!label) return text;
         for (const [form] of LABEL_FORMS) {
             const found = form.exec(text);
@@ -669,7 +669,7 @@ export function readList(
             years = chosen ? [...new Set([chosen.year, chosen.year.slice(0, 4)])] : [];
         return {
             id,
-            label: divided!.labels[groups[id][0]],
+            label: divided.labels[groups[id][0]],
             text,
             page: lead.page,
             x: lead.x,
@@ -800,7 +800,7 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
     // Brackets and parentheses that hold names and years.
     for (const group of text.matchAll(/([[(])([^()[\]]{4,400})([\])])/g)) {
         const inner = group[2],
-            base = group.index! + 1;
+            base = group.index + 1;
         if ((group[1] === '(') !== (group[3] === ')')) continue;
         if (!/(?:1[5-9]|20)\d\d/.test(inner) || !/\p{Lu}\p{L}/u.test(inner)) continue;
         let names = '',
@@ -816,7 +816,7 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
             ];
             if (!years.length) continue;
             const before = part
-                .slice(0, years[0].index!)
+                .slice(0, years[0].index)
                 .replace(
                     /^\s*(?:see(?:\s+also)?|also|e\.g\.,?|i\.e\.,?|cf\.|compare|but see|reviewed (?:in|by)|in)\s+/i,
                     (lead: string) => ' '.repeat(lead.length)
@@ -833,31 +833,31 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
                     const key = nameItem(names, year[1] + letter, codes);
                     if (!key) continue;
                     const lead = !!named && year === years[0] && letter === letters[0],
-                        from = lead ? at + named!.index : at + year.index!,
-                        to = at + year.index! + (lead && letters.length > 1 ? 4 + (year[2] ? 1 : 0) : year[0].length);
+                        from = lead ? at + named.index : at + year.index,
+                        to = at + year.index + (lead && letters.length > 1 ? 4 + (year[2] ? 1 : 0) : year[0].length);
                     found.push({ from, to, marker: `${names.trim()}, ${year[1]}${letter}`, key, kind: 'name' });
                     any = true;
                 }
             }
         }
-        if (any) taken.push([group.index!, group.index! + group[0].length]);
+        if (any) taken.push([group.index, group.index + group[0].length]);
     }
     // Names, then a year in brackets: "Vaswani et al. (2017)", "Smith (2019a, b)", "Smith [2019]".
     for (const group of text.matchAll(
         /[[(]\s*((?:1[5-9]|20)\d\d)([a-h])?(?![\p{L}\d])((?:\s*,\s*(?:(?:1[5-9]|20)\d\d[a-h]?|[a-h])(?![\p{L}\d.]))*)[^()[\]]{0,40}[\])]/gu
     )) {
-        if (!free(group.index!, group.index! + group[0].length)) continue;
-        const before = text.slice(Math.max(0, group.index! - 90), group.index!),
+        if (!free(group.index, group.index + group[0].length)) continue;
+        const before = text.slice(Math.max(0, group.index - 90), group.index),
             named = NAMES_AT_END.exec(before.replace(/\s+$/, ''));
         if (!named) continue;
-        const from = group.index! - before.length + named.index;
+        const from = group.index - before.length + named.index;
         // Each year has its own place; the first carries the names. A word and a comma before the names ("Recently, Smith et al. (2019)") may not be a name: the names without it are kept as a second reading.
-        const first = group.index! + group[0].indexOf(group[1]) + 4 + (group[2] ? 1 : 0);
+        const first = group.index + group[0].indexOf(group[1]) + 4 + (group[2] ? 1 : 0);
         const years: { year: string; from: number; to: number }[] = [
             { year: group[1] + (group[2] || ''), from, to: first }
         ];
         for (const more of group[3].matchAll(/,\s*((?:1[5-9]|20)\d\d[a-h]?|[a-h])/g)) {
-            const at = first + more.index! + more[0].length - more[1].length;
+            const at = first + more.index + more[0].length - more[1].length;
             years.push({
                 year: more[1].length === 1 ? group[1] + more[1] : more[1],
                 from: at,
@@ -878,11 +878,11 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
                     ...(other ? { other: { marker: `${shorter![1].trim()} (${year.year})`, key: other } } : {})
                 });
         }
-        taken.push([from, group.index! + group[0].length]);
+        taken.push([from, group.index + group[0].length]);
     }
     // Brackets that hold labels.
     for (const group of text.matchAll(/\[([^[\]]{1,160})\]/g)) {
-        const at = group.index!;
+        const at = group.index;
         if (!free(at, at + group[0].length)) continue;
         const before = text.slice(Math.max(0, at - 4), at);
         // Where nothing links into the list, a bracket straight after a name of something, or after "in", is indexing or an interval.
@@ -895,12 +895,12 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
             if (/^\s+$/.test(token[0])) continue;
             if (token[1]) {
                 tokens.push({ num: Number(token[1]) });
-                spans.push([at + 1 + token.index!, at + 1 + token.index! + token[0].length]);
+                spans.push([at + 1 + token.index, at + 1 + token.index + token[0].length]);
             } else if (token[2]) tokens.push('dash');
             else if (token[3]) tokens.push('sep');
             else if (token[4] && labels.has(plain(token[4]))) {
                 tokens.push({ label: labels.get(plain(token[4]))! });
-                spans.push([at + 1 + token.index!, at + 1 + token.index! + token[0].length]);
+                spans.push([at + 1 + token.index, at + 1 + token.index + token[0].length]);
             } else tokens.push('bad');
         }
         if (!tokens.length || tokens.includes('bad')) continue;
@@ -1227,11 +1227,10 @@ export function pageCitations(
         const entry = perList[item.list].list.entries[verdict.named];
         return offsetTo(entry, item.link);
     });
-    const checkable = items.map((item, at) => !!item.link && !!alone[at] && 'named' in alone[at]!);
+    const checkable = items.map((item, at) => !!item.link && !!alone[at] && 'named' in alone[at]);
     const seen = new Map<number, number[]>();
     items.forEach((item, at) => {
-        if (checkable[at] && measured[at] !== null)
-            seen.set(item.list, [...(seen.get(item.list) || []), measured[at]!]);
+        if (checkable[at] && measured[at] !== null) seen.set(item.list, [...(seen.get(item.list) || []), measured[at]]);
     });
     interface Decided {
         item: Item;
@@ -1266,7 +1265,7 @@ export function pageCitations(
                                   entry =>
                                       'named' in
                                       checked.decideItem(
-                                          'bare' in item.key! ? { label: item.key!.bare } : item.key!,
+                                          'bare' in item.key! ? { label: item.key.bare } : item.key!,
                                           [list.keys[entry.id]],
                                           null,
                                           false

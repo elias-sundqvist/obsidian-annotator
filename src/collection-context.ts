@@ -32,7 +32,7 @@ export function collectionSource(key: string) {
 /** Retarget only the host context field. All format-specific selector/range
  * fields stay intact; a capture cannot silently migrate to another pane. */
 export function scopedCapture(capture: SourceCapture, key: string, owner: string): SourceCapture {
-    return { ...capture, file: key, nativeOwner: owner } as SourceCapture;
+    return { ...capture, file: key, nativeOwner: owner };
 }
 export function collectionHost(host: SourceHost, key: string, owner: string): SourceHost {
     const source = collectionSource(key);

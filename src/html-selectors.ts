@@ -41,7 +41,7 @@ function element(root: Element, value: unknown): Element {
                 Number(count || 1) - 1
             ];
             if (!next) throw new Error('Range path not found.');
-            current = next as Element;
+            current = next;
         }
         return current;
     }

@@ -85,6 +85,10 @@ interface PdfViewer {
     currentPageNumber: number;
     pagesCount?: number;
     /** The element that scrolls the pages. */ container?: HTMLElement;
+    scrollPageIntoView?(to: { pageNumber: number; destArray?: unknown[] }): void;
+    getPageView?(
+        index: number
+    ): { div?: HTMLElement; viewport?: { convertToViewportRectangle(rect: number[]): number[] } } | undefined;
 }
 export interface Capture extends Quote {
     file: string;
@@ -590,7 +594,7 @@ export class NativePdf {
         known: number;
     }> {
         await this.loading;
-        const doc = this.document as unknown as ExportDocument | undefined,
+        const doc = this.document,
             file = this.view.file;
         if (!doc || !file || this.error) throw new Error(this.error || 'The PDF is still loading.');
         const { geometry, measure } = await this.pageGeometry(
@@ -1007,7 +1011,7 @@ export class NativePdf {
      */
     async exportPlan(author?: string): Promise<ExportPlan & { pages: Map<number, PdfRef> }> {
         await this.loading;
-        const doc = this.document as unknown as ExportDocument | undefined;
+        const doc = this.document;
         if (!doc || this.error) throw new Error(this.error || 'The PDF is still loading.');
         const wanted = new Set<number>([1]);
         for (const row of this.records) {
@@ -1280,8 +1284,7 @@ export class NativePdf {
     }
     /** Go to a place in the PDF as a followed link is gone to: Back returns from it. */
     goTo(page: number, top: number | null, left: number | null): boolean {
-        const viewer = nativeViewer(this.view) as
-            (PdfViewer & { scrollPageIntoView?(to: { pageNumber: number; destArray?: unknown[] }): void }) | undefined;
+        const viewer = nativeViewer(this.view);
         if (!viewer || this.disposed) return false;
         this.trail.push({
             page: viewer.currentPageNumber,
@@ -1304,16 +1307,7 @@ export class NativePdf {
     }
     /** Show where something is on a page for a moment: rectangles in the page's own units. The page is brought into view first if `bring`. */
     flash(page: number, rects: readonly Rect[], bring = false): boolean {
-        const viewer = nativeViewer(this.view) as
-            | (PdfViewer & {
-                  getPageView?(
-                      index: number
-                  ):
-                      | { div?: HTMLElement; viewport?: { convertToViewportRectangle(rect: number[]): number[] } }
-                      | undefined;
-                  scrollPageIntoView?(to: { pageNumber: number; destArray?: unknown[] }): void;
-              })
-            | undefined;
+        const viewer = nativeViewer(this.view);
         const shown = viewer?.getPageView?.(page - 1);
         if (!viewer || !shown?.div || !shown.viewport || !rects.length || this.disposed) return false;
         if (bring) {
@@ -1701,7 +1695,7 @@ export class NativePdf {
                 layer,
                 content,
                 same,
-                overlay: same ? before!.overlay : pageEl.createDiv({ cls: 'annotator-native-marks' })
+                overlay: same ? before.overlay : pageEl.createDiv({ cls: 'annotator-native-marks' })
             });
         }
         // Marks left on something that is no longer a drawn page go with it; nothing else is touched.
@@ -2099,7 +2093,7 @@ export class NativePdf {
             before.ink === box.ink &&
             JSON.stringify(before.area) === JSON.stringify(box.area);
         if (same) {
-            if (before!.text !== box!.text) this.showTypedWords();
+            if (before.text !== box.text) this.showTypedWords();
             return;
         }
         if (before?.id || box?.id) this.schedule();
@@ -2705,8 +2699,8 @@ export class NativePdf {
                 button.setAttribute('aria-checked', String(on));
                 button.classList.toggle('is-current', on);
             }
-            (undo as HTMLButtonElement).disabled = !history.length;
-            (done as HTMLButtonElement).disabled = edit ? !history.length : !strokes.length;
+            undo.disabled = !history.length;
+            done.disabled = edit ? !history.length : !strokes.length;
             done.textContent = edit && !strokes.length && history.length ? 'Delete drawing' : 'Done';
             done.classList.toggle('mod-warning', done.textContent !== 'Done');
             done.classList.toggle('mod-cta', done.textContent === 'Done');
@@ -2877,7 +2871,7 @@ export class NativePdf {
                         width: group.size.width,
                         height: group.size.height,
                         strokes: group.lines
-                    } as Drawing,
+                    },
                     ink: group.ink
                 }));
                 if (out.length && !this.disposed) this.onDrawing?.(out);
@@ -2910,7 +2904,7 @@ export class NativePdf {
             else if (event.key === 'Enter' && !(event.target as Element | null)?.closest?.('button')) {
                 event.preventDefault();
                 event.stopPropagation();
-                if (!(done as HTMLButtonElement).disabled) keep();
+                if (!done.disabled) keep();
             } else if (
                 (event.key === 'z' || event.key === 'Z') &&
                 (event.ctrlKey || event.metaKey) &&
@@ -3351,7 +3345,7 @@ export class NativePdf {
                         'aria-pressed': String(each === size),
                         'data-size': each
                     }
-                }) as HTMLButtonElement;
+                });
                 button.createEl('span', { attr: { 'aria-hidden': 'true' } }).textContent = 'A';
                 button.onclick = () => {
                     size = each;

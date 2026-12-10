@@ -363,9 +363,7 @@ export async function applyPublisherStyles(
                 return null;
             backgroundBytes += image.bytes.byteLength;
             if (backgroundBytes > 32 * 1024 * 1024 || typeof urlApi.createObjectURL !== 'function') return null;
-            const url = urlApi.createObjectURL(
-                new Blob([image.bytes.slice().buffer as ArrayBuffer], { type: image.mime })
-            );
+            const url = urlApi.createObjectURL(new Blob([image.bytes.slice().buffer], { type: image.mime }));
             backgroundUrls.add(url);
             backgroundAssets.set(target.path, url);
             return url;
@@ -467,11 +465,7 @@ export async function applyPublisherStyles(
                     font.family.toLowerCase(),
                     (family = `annotator-publisher-${++fontSerial}-${fontNamespace}`)
                 );
-            const face = await new doc.defaultView.FontFace(
-                family,
-                bytes.slice().buffer as ArrayBuffer,
-                font.descriptors
-            ).load();
+            const face = await new doc.defaultView.FontFace(family, bytes.slice().buffer, font.descriptors).load();
             if (!current()) return result;
             loaded.push({ face, font });
         } catch {

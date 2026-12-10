@@ -271,7 +271,7 @@ async function askDevonthink(
     if (result.status !== 0 || result.timedOut) throw devonthinkFailure(result);
     try {
         const answer: unknown = JSON.parse(result.stdout.trim());
-        if (answer && typeof answer === 'object') return answer as { state?: unknown };
+        if (answer && typeof answer === 'object') return answer;
     } catch {
         /* Not an answer of the script's: said below. */
     }

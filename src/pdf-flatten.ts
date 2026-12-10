@@ -853,7 +853,7 @@ function placeInTree(
     if (!branch.kids) {
         const kids = file.resolve(branch.dict.get('Kids'));
         if (!(kids instanceof List) || !kids.items.every(item => item instanceof Ref)) return refuse();
-        branch.kids = (kids.items as Ref[]).map(item => `${item.num} ${item.gen} R`);
+        branch.kids = kids.items.map(item => `${item.num} ${item.gen} R`);
     }
     const at = branch.kids.indexOf(`${ref.num} ${ref.gen} R`);
     if (at < 0) return refuse();

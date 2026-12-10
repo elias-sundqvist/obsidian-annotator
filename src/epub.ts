@@ -608,7 +608,7 @@ export class EpubView extends FileView {
                 void this.callbacks.setPreferences({
                     ...this.callbacks.preferences(),
                     [key]: key === 'lineSpacing' ? Number(select.value) : select.value
-                } as ReaderPreferences);
+                });
             };
             this.typeControls.push(select);
             return select;
@@ -923,9 +923,7 @@ export class EpubView extends FileView {
                     const asset = await book.image(archivePath(chapter.path, href).path);
                     if (!asset || this.stopped || epoch !== this.epoch || this.mounts.get(index)?.root !== root)
                         return null;
-                    const url = URL.createObjectURL(
-                        new Blob([asset.bytes.slice().buffer as ArrayBuffer], { type: asset.mime })
-                    );
+                    const url = URL.createObjectURL(new Blob([asset.bytes.slice().buffer], { type: asset.mime }));
                     urls.push(url);
                     return url;
                 } catch {

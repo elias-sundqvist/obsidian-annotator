@@ -441,7 +441,7 @@ async function convertMobi6(
     // Where the pages begin: at each page break.
     const starts = [0];
     for (const found of text.matchAll(/<\s*(?:mbp:)?pagebreak\b[^>]*>/gi))
-        if (found.index! > starts[starts.length - 1]) starts.push(found.index!);
+        if (found.index > starts[starts.length - 1]) starts.push(found.index);
     const pageOf = (position: number) => {
         let low = 0,
             high = starts.length - 1;
@@ -792,7 +792,7 @@ async function convertKf8(
         tag.lastIndex = from;
         for (let match = tag.exec(html), looked = 0; match && looked < 200; match = tag.exec(html), looked++) {
             const attribute = (name: string) =>
-                new RegExp(`\\s${name}\\s*=\\s*(?:"([^"<>&]{1,200})"|'([^'<>&]{1,200})')`, 'i').exec(match![0]);
+                new RegExp(`\\s${name}\\s*=\\s*(?:"([^"<>&]{1,200})"|'([^'<>&]{1,200})')`, 'i').exec(match[0]);
             const id = attribute('id');
             // An id that could not stand in an address as it is leads to the top of its file.
             if (id) return { part, fragment: /^[^\s"'<>&#%]+$/.test(id[1] ?? id[2]) ? (id[1] ?? id[2]) : '' };
@@ -1139,10 +1139,7 @@ export async function kindleFont(record: Uint8Array): Promise<Uint8Array | null>
                 .DecompressionStream;
             if (!Inflate) return null;
             try {
-                const reader = new Blob([data.slice().buffer as ArrayBuffer])
-                        .stream()
-                        .pipeThrough(new Inflate('deflate'))
-                        .getReader(),
+                const reader = new Blob([data.slice().buffer]).stream().pipeThrough(new Inflate('deflate')).getReader(),
                     parts: Uint8Array[] = [];
                 let total = 0;
                 for (let step = await reader.read(); !step.done; step = await reader.read()) {

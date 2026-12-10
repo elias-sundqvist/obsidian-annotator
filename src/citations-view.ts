@@ -247,13 +247,7 @@ export class CitationsView extends ItemView {
         const cache = this.app.metadataCache;
         return (this.index = this.app.vault
             .getMarkdownFiles()
-            .map(file =>
-                noteFacts(
-                    file.path,
-                    file.basename,
-                    cache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined
-                )
-            ));
+            .map(file => noteFacts(file.path, file.basename, cache.getFileCache(file)?.frontmatter)));
     }
     /** For every entry on show: the notes that are its work's, and the notes that only share its title. */
     private async findNotes() {

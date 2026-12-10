@@ -152,11 +152,11 @@ export function openPageAppearance(
     document.addEventListener('keydown', key, true);
     // Tabbing out of the card puts it away rather than leaving it open behind the focus.
     card.addEventListener('focusout', event => {
-        const next = (event as FocusEvent).relatedTarget as Node | null;
+        const next = event.relatedTarget as Node | null;
         if (next && !card.contains(next) && !anchor.contains(next)) close();
     });
     anchor.setAttribute('aria-expanded', 'true');
     anchor.setAttribute('aria-haspopup', 'dialog');
-    (card.querySelector('.annotator-page-theme.is-current') as HTMLElement | null)?.focus();
+    card.querySelector<HTMLElement>('.annotator-page-theme.is-current')?.focus();
     return close;
 }

@@ -721,7 +721,9 @@ export function keepAreaWords(source: string, id: string, words: string): string
             nativePdf: { ...(own && typeof own === 'object' ? own : { version: 1 }), words: said }
         });
     const after = readAll(result),
-        stored = after.find(row => row.id === id) as (Annotation & { nativePdf?: Record<string, unknown> }) | undefined;
+        stored = after.find<Annotation & { nativePdf?: Record<string, unknown> }>(
+            (row): row is Annotation & { nativePdf?: Record<string, unknown> } => row.id === id
+        );
     const rest = (row: Annotation | undefined) => {
         const { nativePdf, ...others } = (row || {}) as Annotation & { nativePdf?: Record<string, unknown> },
             { words: _words, ...details } = nativePdf || {};
@@ -730,8 +732,7 @@ export function keepAreaWords(source: string, id: string, words: string): string
     if (
         !stored ||
         stored.nativePdf?.words !== said ||
-        rest(stored) !==
-            rest({ ...current, nativePdf: own && typeof own === 'object' ? own : { version: 1 } } as Annotation) ||
+        rest(stored) !== rest({ ...current, nativePdf: own && typeof own === 'object' ? own : { version: 1 } }) ||
         JSON.stringify(after.filter(row => row.id !== id)) !==
             JSON.stringify(readAll(source).filter(row => row.id !== id))
     )

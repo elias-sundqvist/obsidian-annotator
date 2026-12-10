@@ -403,10 +403,7 @@ export async function openFictionBook3(source: ArrayBuffer, doc: Document): Prom
         if (await image(thumbnail)) cover = thumbnail;
         else shown.delete(thumbnail);
     }
-    const translated = translateBody(
-        body,
-        doc.implementation.createDocument(FB2_NS, 'FictionBook', null) as XMLDocument
-    );
+    const translated = translateBody(body, doc.implementation.createDocument(FB2_NS, 'FictionBook', null));
     if (!/\S/.test(translated[0].textContent || '') && !translated[0].getElementsByTagName('image').length)
         throw new Error('This FB3 book has no text.');
     return fictionPublication({
