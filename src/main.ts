@@ -8296,7 +8296,7 @@ export default class AnnotatorPlugin extends Plugin {
      * its path and a list of arguments), loaded only when a button is pressed. Replaceable (tests).
      */
     openWithTools(): InstallTools {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        if (!Platform.isDesktopApp) throw new Error('"Open with Annotator" is installed from the desktop app only.');
         const { execFile } = require('child_process') as typeof import('node:child_process');
         return {
             files: this.openWithFiles(),
@@ -9484,12 +9484,12 @@ export default class AnnotatorPlugin extends Plugin {
     }
     private desktopFileSystem(): typeof import('node:fs/promises') {
         // Desktop only, and only when a file outside the vault is read: an import at the top would be loaded on phones too.
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        return require('fs').promises;
+        if (!Platform.isDesktopApp) throw new Error('Files outside the vault are read in the desktop app only.');
+        return (require('fs') as typeof import('node:fs')).promises;
     }
     /** Runs osascript, to ask DEVONthink for a file. Loaded on a Mac's desktop app only, when such a link is followed. */
     private desktopScriptRunner(): ScriptRunner {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        if (!Platform.isDesktopApp) throw new Error('DEVONthink is asked from the desktop app only.');
         const { execFile } = require('child_process') as typeof import('node:child_process');
         return args =>
             new Promise((resolve, reject) => {

@@ -331,7 +331,10 @@ test('compiled CommonJS plugin startup does not load filesystem modules; explici
  let filesystemCalls=0;const module={exports:{}};
  let processCalls=0;
  try{runInNewContext(code,{module,exports:module.exports,require:name=>{if(name==='fs')filesystemCalls++;if(name==='child_process')processCalls++;return nodeRequire(name);},window:dom.window,document:dom.window.document,TextEncoder,TextDecoder,crypto,setTimeout,clearTimeout,setInterval,clearInterval,console});
- assert.equal(filesystemCalls,0);const fs=module.exports.Native.prototype.desktopFileSystem();assert.equal(typeof fs.open,'function');assert.equal(filesystemCalls,1);
+ assert.equal(filesystemCalls,0);
+ // Outside the desktop app neither is loaded: the call stops before it asks.
+ const {Platform:bundled}=module.exports;assert.throws(()=>module.exports.Native.prototype.desktopFileSystem(),/desktop app only/);assert.throws(()=>module.exports.Native.prototype.desktopScriptRunner(),/desktop app/);assert.equal(filesystemCalls+processCalls,0);bundled.isDesktopApp=true;
+ const fs=module.exports.Native.prototype.desktopFileSystem();assert.equal(typeof fs.open,'function');assert.equal(filesystemCalls,1);
  // Programs are run only to ask DEVONthink for a file, and what runs them is loaded only then.
  assert.equal(processCalls,0);const run=module.exports.Native.prototype.desktopScriptRunner();assert.equal(typeof run,'function');assert.equal(processCalls,1);
  }finally{dom.window.close();}
