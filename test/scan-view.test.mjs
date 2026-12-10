@@ -9,7 +9,7 @@ function view(texts, { rotate = 0, size = [612, 792], runs = null, pictured = nu
     let serial = 0;
     win.requestAnimationFrame = fn => { frames.set(++serial, fn); return serial; }; win.cancelAnimationFrame = id => frames.delete(id);
     win.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-    win.HTMLElement.prototype.createDiv = function (options) { return this.createEl('div', options); }; win.HTMLElement.prototype.createSpan = function (options) { return this.createEl('span', options); };
+    win.HTMLElement.prototype.createDiv = function (options) { return this.createEl('div', options); }; win.HTMLElement.prototype.createSpan = function (options) { return this.createEl('span', options); }; Object.getPrototypeOf(win.HTMLElement.prototype).setCssStyles = function (styles) { Object.assign(this.style, styles); };
     win.HTMLElement.prototype.createEl = function (tag, { cls, attr = {}, text } = {}) { const node = win.document.createElement(tag); if (cls) node.className = cls; if (text) node.textContent = text; for (const [key, value] of Object.entries(attr)) node.setAttribute(key, value); this.append(node); return node; };
     // A canvas that remembers what was done to it.
     win.HTMLCanvasElement.prototype.getContext = function () { const canvas = this, done = []; return { done, set fillStyle(value) { done.push(`fill ${value}`); }, fillRect: (...box) => done.push(`rect ${box.join(' ')}`), getImageData: (x, y, width, height) => ({ pixels: true, width, height, from: canvas }) }; };

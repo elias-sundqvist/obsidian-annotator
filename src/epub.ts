@@ -291,7 +291,7 @@ export class EpubView extends FileView {
             });
             this.viewport = this.contentEl.createDiv({ cls: 'annotator-book-viewport' });
             this.body = this.viewport.createDiv({ cls: 'annotator-publication-content markdown-rendered' });
-            this.viewport.style.overflowAnchor = 'none';
+            this.viewport.setCssStyles({ overflowAnchor: 'none' });
             const readingViewport = this.viewport;
             const releaseAnchor = () => {
                 if (!this.stopped && this.viewport === readingViewport) this.restoredAnchor = null;
@@ -950,7 +950,7 @@ export class EpubView extends FileView {
                 }
             }
         });
-        root.style.writingMode = 'horizontal-tb';
+        root.setCssStyles({ writingMode: 'horizontal-tb' });
         this.mounts.set(index, { generation: ++this.mountGeneration, root, projection, urls, fixed });
         // A chapter's language: what its body says, then its document, then the book. It chooses the glyphs of shared characters, the hyphenation and the voice of a screen reader.
         const XML = 'http://www.w3.org/XML/1998/namespace',
@@ -969,9 +969,7 @@ export class EpubView extends FileView {
         if (chapter.mediaType === 'image/svg+xml') {
             const svg = projection.elements.get(original) as SVGSVGElement | undefined;
             if (svg) {
-                svg.style.width = '100%';
-                svg.style.height = '100%';
-                svg.style.display = 'block';
+                svg.setCssStyles({ width: '100%', height: '100%', display: 'block' });
             }
         }
         await projection.ready;

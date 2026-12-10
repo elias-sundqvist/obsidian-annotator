@@ -6909,8 +6909,11 @@ export default class AnnotatorPlugin extends Plugin {
                     fragment.createDiv({
                         text: `The copy, ${saved.path}, has the words of every scanned page already. To read them in another language, open it and use "Recognise text again in another language…".`
                     });
-                    const open = fragment.createEl('button', { text: 'Open the copy', attr: { type: 'button' } });
-                    open.style.marginTop = '6px';
+                    const open = fragment.createEl('button', {
+                        text: 'Open the copy',
+                        cls: 'annotator-notice-action',
+                        attr: { type: 'button' }
+                    });
                     open.onclick = () =>
                         void this.app.workspace
                             .getLeaf('tab')
@@ -7239,8 +7242,11 @@ export default class AnnotatorPlugin extends Plugin {
                 fragment.createDiv({
                     text: `Words recognised in the area and kept with it: “${words.length > 140 ? `${words.slice(0, 140)}…` : words}”`
                 });
-                const copy = fragment.createEl('button', { text: 'Copy the words', attr: { type: 'button' } });
-                copy.style.marginTop = '6px';
+                const copy = fragment.createEl('button', {
+                    text: 'Copy the words',
+                    cls: 'annotator-notice-action',
+                    attr: { type: 'button' }
+                });
                 copy.onclick = () => void this.copyText(words, 'Words copied.');
             });
             new Notice(message, ACTION_NOTICE_MS);
@@ -7323,11 +7329,7 @@ export default class AnnotatorPlugin extends Plugin {
             property = note && saved.path !== source.path ? this.sourcePropertyOf(note) : null;
         const message = createFragment(fragment => {
             fragment.createDiv({ text: words });
-            const row = fragment.createDiv();
-            row.style.marginTop = '6px';
-            row.style.display = 'flex';
-            row.style.gap = '6px';
-            row.style.flexWrap = 'wrap';
+            const row = fragment.createDiv({ cls: 'annotator-notice-actions' });
             if (saved.path !== source.path) {
                 const open = row.createEl('button', { text: 'Open the copy', attr: { type: 'button' } });
                 open.onclick = () => this.openMade(saved);
@@ -7476,8 +7478,11 @@ export default class AnnotatorPlugin extends Plugin {
                 : `${count} ${count === 1 ? 'annotation' : 'annotations'} written into ${saved.path}.${notPlaced}${boxed ? ` ${boxed === 1 ? 'A text box has' : `${boxed} text boxes have`} letters the standard PDF font does not, so ${boxed === 1 ? 'it is' : 'they are'} written as a frame with the words as its comment.` : ''}`;
             const message = createFragment(fragment => {
                 fragment.createDiv({ text: said });
-                const open = fragment.createEl('button', { text: 'Open the copy', attr: { type: 'button' } });
-                open.style.marginTop = '6px';
+                const open = fragment.createEl('button', {
+                    text: 'Open the copy',
+                    cls: 'annotator-notice-action',
+                    attr: { type: 'button' }
+                });
                 open.onclick = () => this.openMade(saved);
             });
             new Notice(message, ACTION_NOTICE_MS);
@@ -10046,9 +10051,9 @@ class UrlDialog extends Modal {
         const input = this.contentEl.createEl('input', {
             type: 'url',
             placeholder: 'https://…',
+            cls: 'annotator-url-input',
             attr: { 'aria-label': 'Website URL' }
         });
-        input.style.width = '100%';
         const open = this.contentEl.createEl('button', { text: 'Continue', cls: 'mod-cta' });
         const run = () => {
             try {

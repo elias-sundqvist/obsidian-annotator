@@ -16,7 +16,7 @@ function host() {
     const proto = dom.window.HTMLElement.prototype;
     proto.empty = function () { this.replaceChildren(); }; proto.addClass = function (...names) { this.classList.add(...names); }; proto.setText = function (text) { this.textContent = text; };
     proto.createEl = function (tag, options = {}) { const el = dom.window.document.createElement(tag); if (options.text) el.textContent = options.text; if (options.cls) el.className = options.cls; for (const [k, v] of Object.entries(options.attr || {})) el.setAttribute(k, v); for (const key of ['type', 'placeholder', 'value']) if (options[key]) el[key] = options[key]; this.append(el); return el; };
-    proto.createDiv = function (options) { return this.createEl('div', options); }; proto.createSpan = function (options) { return this.createEl('span', options); };
+    proto.createDiv = function (options) { return this.createEl('div', options); }; proto.createSpan = function (options) { return this.createEl('span', options); }; Object.getPrototypeOf(proto).setCssStyles = function (styles) { Object.assign(this.style, styles); };
     const files = new Map(), metadata = new Map(), contents = new Map();
     const add = (path, text = '', frontmatter = {}) => { const file = new TFile(path); files.set(path, file); contents.set(path, text); metadata.set(path, { frontmatter }); return file; };
     const app = {
