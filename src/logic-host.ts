@@ -3,7 +3,7 @@
 // starting), the same script is run in this thread instead: the same program, the same messages, only not beside
 // the UI. Nothing else in the plugin knows which of the two it is talking to.
 import { clone } from './portable';
-import source from 'logic-worker-source';
+import logicWorker from 'logic-worker-source';
 import type { Logic, LogicReply, LogicRequest } from './logic';
 
 type Pending = { request: LogicRequest; resolve(value: unknown): void; reject(error: Error): void };
@@ -66,7 +66,9 @@ export class LogicHost {
         return this.thread();
     }
     private worker(): Port {
-        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' })),
+        // The function's own source, called with the worker's `self`, is the worker's script.
+        const script = `"use strict";(${logicWorker.toString()})(self);`,
+            url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' })),
             worker = new Worker(url, { name: 'annotator-logic' });
         let answered = false;
         const release = () => URL.revokeObjectURL(url);
@@ -106,7 +108,7 @@ export class LogicHost {
         };
     }
     private thread(): Port {
-        // The worker's own script, with a stand-in for `self`. Messages are copied both ways, as a worker's are.
+        // The worker's own program, with a stand-in for `self`. Messages are copied both ways, as a worker's are.
         let open = true;
         const scope: {
             onmessage: ((event: { data: LogicRequest }) => void) | null;
@@ -120,7 +122,7 @@ export class LogicHost {
                 });
             }
         };
-        new Function('self', source)(scope);
+        logicWorker(scope);
         this.mode = 'thread';
         return {
             post: request => {

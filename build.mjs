@@ -131,7 +131,9 @@ const scanPlugin = { name: 'scan-worker-source', setup(build) {
 } };
 const logicPlugin = { name: 'logic-worker-source', setup(build) {
     build.onResolve({ filter: /^logic-worker-source$/ }, () => ({ path: 'logic-worker-source', namespace: 'logic-worker-source' }));
-    build.onLoad({ filter: /.*/, namespace: 'logic-worker-source' }, () => ({ contents: `export default ${JSON.stringify(workerSource)};`, loader: 'js' }));
+    // The worker's script as the body of a function of `self`: called with a stand-in for `self` where no worker can
+    // be started, and turned back into text (its own source) for a worker. No code is ever made from a string.
+    build.onLoad({ filter: /.*/, namespace: 'logic-worker-source' }, () => ({ contents: `export default function logicWorker(self) {\n${workerSource}\n}`, loader: 'js' }));
 } };
 await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: true,
     format: 'cjs', platform: 'browser', target: 'es2022', external: ['obsidian', '@codemirror/state', '@codemirror/view', 'fs', 'child_process'], nodePaths: [path.resolve('node_modules')],
