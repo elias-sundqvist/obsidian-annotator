@@ -252,7 +252,7 @@ export class NativePdf {
             // The page colours, one click away in the tab's own header beside the host's actions.
             const addAction = (
                 view as unknown as {
-                    addAction?(icon: string, title: string, run: (event: MouseEvent) => void): HTMLElement;
+                    addAction?: (icon: string, title: string, run: (event: MouseEvent) => void) => HTMLElement;
                 }
             ).addAction;
             if (setPreferences && typeof addAction === 'function') {
@@ -301,7 +301,7 @@ export class NativePdf {
         // Back after a link inside the document: the host keeps no history of such jumps.
         const addBack = (
             view as unknown as {
-                addAction?(icon: string, title: string, run: (event: MouseEvent) => void): HTMLElement;
+                addAction?: (icon: string, title: string, run: (event: MouseEvent) => void) => HTMLElement;
             }
         ).addAction;
         if (typeof addBack === 'function') {
@@ -487,7 +487,8 @@ export class NativePdf {
             start: first.offset + capture.start,
             end: last.offset + capture.end
         });
-        if (typeof found === 'string' || !found.length) throw new Error(`Cannot save an unverified anchor: ${found}`);
+        if (typeof found === 'string' || !found.length)
+            throw new Error(`Cannot save an unverified anchor: ${typeof found === 'string' ? found : ''}`);
         const start = this.pages.find(page => page.number === found[0].page)!.offset + found[0].start,
             ending = lastOf(found)!;
         const end = this.pages.find(page => page.number === ending.page)!.offset + ending.end,
@@ -1143,7 +1144,7 @@ export class NativePdf {
         const out: OutlineEntry[] = [];
         const pageOf = async (dest: unknown): Promise<number | null> => {
             try {
-                const array =
+                const array: unknown[] | null | undefined =
                     typeof dest === 'string' ? await doc.getDestination?.(dest) : Array.isArray(dest) ? dest : null;
                 const target = array?.[0];
                 if (typeof target === 'number') return target + 1;
@@ -1192,9 +1193,10 @@ export class NativePdf {
         const reach = (destination: unknown): Promise<[number, number | null, number | null] | null> => {
             const resolve = async (): Promise<[number, number | null, number | null] | null> => {
                 try {
-                    const found =
-                        typeof destination === 'string' ? await whole.getDestination(destination) : destination;
-                    if (!Array.isArray(found)) return null;
+                    const given =
+                            typeof destination === 'string' ? await whole.getDestination(destination) : destination,
+                        found: unknown[] | null = Array.isArray(given) ? given : null;
+                    if (!found) return null;
                     const index = typeof found[0] === 'number' ? found[0] : await whole.getPageIndex(found[0]),
                         kind = (found[1] as { name?: string } | undefined)?.name,
                         top =

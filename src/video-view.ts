@@ -40,7 +40,7 @@ export interface VideoCallbacks {
     /** A picture of what an element shows on screen, where the host can take one (the desktop app's own window); null elsewhere. */
     capture?(element: HTMLElement): Promise<HTMLCanvasElement | null>;
     /** Keep a picture beside the note as an attachment; returns its path in the vault. */
-    savePicture?(note: TFile, name: string, image: Blob): Promise<string>;
+    savePicture?: (note: TFile, name: string, image: Blob) => Promise<string>;
     /** Put a picture in the trash if nothing in the vault uses it any more. */
     discardPicture?(note: TFile, path: string): Promise<void>;
     beforeMarkdown?(file: TFile): void;

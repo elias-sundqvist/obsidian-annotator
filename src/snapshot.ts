@@ -70,7 +70,7 @@ export class SnapshotHost {
             if (!(file instanceof TFile)) throw new Error('Snapshot source archive is missing.');
             const revision = fileRevision(file),
                 raw = await this.view.app.vault.read(file),
-                parsed: SnapshotArchive = JSON.parse(raw);
+                parsed = JSON.parse(raw) as SnapshotArchive;
             if (
                 parsed.version !== 1 ||
                 typeof parsed.html !== 'string' ||

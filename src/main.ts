@@ -1141,7 +1141,6 @@ export default class AnnotatorPlugin extends Plugin {
         this.registerView(EPUB_VIEW, leaf => {
             let view: EpubView;
             // Assigned once, but after it is declared: what it is built with refers back to it.
-            // eslint-disable-next-line prefer-const
             view = new EpubView(leaf, {
                 preferences: () => this.reader,
                 progress: path => this.positions[this.keptKey(path)] || null,
@@ -2291,8 +2290,8 @@ export default class AnnotatorPlugin extends Plugin {
     private nameHere(key: string, origin: string) {
         const kept = this.placeDevice();
         if (kept.names[key] === origin) return;
-        const names = Object.fromEntries(
-            [...Object.entries(kept.names).filter(([each]) => each !== key), [key, origin]].slice(-2000)
+        const names = Object.fromEntries<string>(
+            [...Object.entries(kept.names).filter(([each]) => each !== key), [key, origin] as const].slice(-2000)
         );
         this.keepPlaceDevice({ ...kept, names });
     }
@@ -2488,7 +2487,7 @@ export default class AnnotatorPlugin extends Plugin {
      */
     private progressElsewhere(note: TFile | null | undefined): string | null {
         if (!note || !this.display.progressProperty || this.stopped) return null;
-        const raw = this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-progress'],
+        const raw: unknown = this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-progress'],
             where = typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : '';
         if (!where || this.progressSeen[note.path] === where) return null;
         this.progressSeen[note.path] = where;
@@ -2499,7 +2498,9 @@ export default class AnnotatorPlugin extends Plugin {
     }
     private resumeElsewhere(key: string) {
         // Asked only once there is a reader to tell: the place is given out once.
-        const readers = [...this.bindings.values()].filter(binding => binding.file === key && binding.host.resume);
+        const readers = [...this.bindings.values()].filter(
+            binding => binding.file === key && typeof binding.host.resume === 'function'
+        );
         if (!readers.length) return;
         // Of a PDF whose notes hold page ranges, each note keeps where its pages were left: the one that says something new is gone to.
         let where: string | null = null;
@@ -2595,7 +2596,9 @@ export default class AnnotatorPlugin extends Plugin {
                         void this.saveFigure(key, capture);
                     };
                 } else if (view instanceof MarkdownView) {
-                    const archive = this.app.metadataCache.getFileCache(view.file!)?.frontmatter?.['annotator-archive'];
+                    const archive: unknown = this.app.metadataCache.getFileCache(view.file!)?.frontmatter?.[
+                        'annotator-archive'
+                    ];
                     if (typeof archive !== 'string' || /^(?:[a-z]+:|\/)/i.test(archive)) continue;
                     host = new SnapshotHost(view, archive, this.callbacksFor(view), refreshSnapshotEditors);
                 } else if (view.getViewType() === 'webviewer') {
@@ -3273,7 +3276,7 @@ export default class AnnotatorPlugin extends Plugin {
             const made = this.madeRanges.get(note);
             return made ? { range: made } : null;
         }
-        const value = frontmatter[PAGES_PROPERTY];
+        const value: unknown = frontmatter[PAGES_PROPERTY];
         // A property added and not yet filled in says nothing.
         if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return null;
         return readPageRange(value);
@@ -7642,7 +7645,8 @@ export default class AnnotatorPlugin extends Plugin {
                             );
                         return response.text;
                     });
-                const configured = this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-transcript'];
+                const configured: unknown =
+                    this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-transcript'];
                 const path = typeof configured === 'string' ? configured.replace(/^\[\[|\]\]$/g, '') : '';
                 const file = path
                     ? this.app.metadataCache.getFirstLinkpathDest(path, note.path)
@@ -7670,7 +7674,8 @@ export default class AnnotatorPlugin extends Plugin {
                 if (this.app.vault.getAbstractFileByPath(note.path) !== note)
                     throw new Error('The collection note moved. Reopen it before importing.');
                 const path = note.path + '.transcript.' + format;
-                const configured = this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-transcript'];
+                const configured: unknown =
+                    this.app.metadataCache.getFileCache(note)?.frontmatter?.['annotation-transcript'];
                 const existing = ['vtt', 'srt']
                     .map(extension => note.path + '.transcript.' + extension)
                     .find(path => this.app.vault.getAbstractFileByPath(path));
@@ -7851,9 +7856,15 @@ export default class AnnotatorPlugin extends Plugin {
             if (!(key in record) || annotationTarget(record[TARGET_PROPERTY])) return;
             if (alias && annotationTarget(record[alias])) return;
             let to = alias && sameName(key, alias) ? alias : this.newNoteProperty();
-            const taken = record[to];
-            if (to !== TARGET_PROPERTY && taken !== undefined && taken !== null && String(taken).trim())
-                to = TARGET_PROPERTY;
+            // What the property holds, read as String() reads it: a list joined by commas, anything else of the
+            // note's YAML (an object) as something.
+            const taken = record[to],
+                said = Array.isArray(taken)
+                    ? taken.join(',')
+                    : taken !== null && typeof taken === 'object'
+                      ? 'object'
+                      : String(taken);
+            if (to !== TARGET_PROPERTY && taken !== undefined && taken !== null && said.trim()) to = TARGET_PROPERTY;
             record[to] = record[key];
             delete record[key];
             renamed = to;
@@ -10016,8 +10027,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (!this.app.vault.getAbstractFileByPath(folder)) await this.vaultWrite.createFolder(folder);
         const name =
             result.archive.title
-                // Control characters are what this pattern is there to find.
-                // eslint-disable-next-line no-control-regex
+                // eslint-disable-next-line no-control-regex -- control characters are what this pattern is there to find
                 .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
                 .replace(/^\.+/, '')
                 .trim()

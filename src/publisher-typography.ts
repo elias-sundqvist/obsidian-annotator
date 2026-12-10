@@ -10,10 +10,10 @@ const aliases = [
     'text-emphasis-position',
     'text-underline-position'
 ];
-export const typographyAliases: Record<string, string> = Object.fromEntries(
+export const typographyAliases: Record<string, string> = Object.fromEntries<string>(
     ['-epub-', '-webkit-'].flatMap(prefix => [
-        ...aliases.map(name => [prefix + name, name]),
-        ...['text-combine', 'text-combine-horizontal'].map(name => [prefix + name, 'text-combine-upright'])
+        ...aliases.map(name => [prefix + name, name] as const),
+        ...['text-combine', 'text-combine-horizontal'].map(name => [prefix + name, 'text-combine-upright'] as const)
     ])
 );
 const typographyProperties = new Set([

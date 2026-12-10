@@ -73,7 +73,7 @@ export function retitleHeader(view: { getDisplayText(): string }) {
 }
 
 interface TitledLeaf {
-    getDisplayText(): string;
+    getDisplayText: () => string;
 }
 /**
  * Obsidian names a tab, its tooltip and the window by the leaf's `getDisplayText`, and its own views' editable

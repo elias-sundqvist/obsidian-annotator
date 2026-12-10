@@ -22,7 +22,7 @@ export interface ScanRunHost {
     /** Told after every page. */
     progress?(state: ScanProgress): void;
     /** The time, in milliseconds. */
-    now?(): number;
+    now?: () => number;
     /** A breath between pages, so the interface stays the reader's. */
     pause?(): Promise<void>;
     /** Where page `page` already has text of its own (a stamp, a header over a scan): words read there again are left out. Null when the page is all text and no scan. */

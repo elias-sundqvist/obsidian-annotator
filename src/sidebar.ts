@@ -28,6 +28,7 @@ import { describePages } from './page-ranges';
 import { keyLabel } from './selection-keys';
 import { arrange, tabs as partitionTabs } from '../proofs/reader.mjs';
 import { inputMethodKey } from './input-method';
+import { textOf } from './text-of';
 
 type Tab = 'annotations' | 'notes';
 const COMMENT_FIELD = 'Annotation comment (Markdown)',
@@ -1210,7 +1211,7 @@ export class AnnotationView extends ItemView {
         if (this.sort !== 'location')
             visible.sort(
                 (a, b) =>
-                    String(annotationOf(a).created || '').localeCompare(String(annotationOf(b).created || '')) *
+                    textOf(annotationOf(a).created || '').localeCompare(textOf(annotationOf(b).created || '')) *
                     (this.sort === 'newest' ? -1 : 1)
             );
         else {
@@ -1868,7 +1869,7 @@ export class AnnotationView extends ItemView {
             [
                 anchor,
                 editing?.annotation.id || '',
-                control?.key ? String((JSON.parse(control.key) as unknown[])[0] || '') : ''
+                control?.key ? textOf((JSON.parse(control.key) as unknown[])[0] || '') : ''
             ].filter(Boolean)
         );
         let reach = Math.min(rows.length, FIRST_ROWS);

@@ -511,7 +511,8 @@ export async function applyPublisherStyles(
             if (node.type === 'Declaration' && customName(node.property).startsWith('--')) {
                 const name = customName(node.property);
                 let values = definitions.get(sourceElement);
-                if (!values) definitions.set(sourceElement, (values = new Map()));
+                if (!values)
+                    definitions.set(sourceElement, (values = new Map<string, { node: CssNode; weight: Weight }>()));
                 if (values.size >= 256 && !values.has(name)) {
                     fail();
                     continue;
@@ -540,7 +541,7 @@ export async function applyPublisherStyles(
         sourceElement = element
     ) => {
         let winners = chosen.get(element);
-        if (!winners) chosen.set(element, (winners = new Map()));
+        if (!winners) chosen.set(element, (winners = new Map<string, Chosen>()));
         for (const declaration of nodes) {
             if (++applications > 250000) {
                 fail();

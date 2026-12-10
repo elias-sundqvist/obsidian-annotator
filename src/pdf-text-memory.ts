@@ -61,7 +61,7 @@ export function pdfTextMemory(
             try {
                 const db = await open();
                 if (!db) return null;
-                const found = await done(db.transaction('texts').objectStore('texts').get(key));
+                const found = await done<unknown>(db.transaction('texts').objectStore('texts').get(key));
                 return valid(found) ? { fingerprint: found.fingerprint, pages: found.pages } : null;
             } catch {
                 return null;

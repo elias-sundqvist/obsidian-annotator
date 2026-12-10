@@ -9,6 +9,7 @@
  * definitions of `proofs/citations.bend` (reached through the logic worker).
  */
 import { plain, type Codes, type Proposal } from './citations';
+import { textOf } from './text-of';
 
 /** A work as compared: numbers for its DOI, title, year and first author's surname (0 where there is none). */
 export interface WorkKey {
@@ -44,7 +45,7 @@ export function workKey(
     work: { doi?: unknown; doiCut?: boolean; title?: unknown; year?: unknown; first?: unknown }
 ): WorkKey {
     const title = typeof work.title === 'string' ? plain(work.title) : '',
-        year = /(?:1[5-9]|20)\d\d/.exec(String(work.year ?? ''))?.[0] || '',
+        year = /(?:1[5-9]|20)\d\d/.exec(textOf(work.year ?? ''))?.[0] || '',
         doi = doiKey(work.doi);
     return {
         doi: doi ? codes.of(`doi:${doi}`) : 0,
