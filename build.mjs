@@ -55,6 +55,23 @@ const bendPlugin = { name: 'bend-ahead-of-time', setup(build) {
         return job;
     });
 } };
+// jszip is bundled from its source, not from its prebuilt dist/jszip.min.js, whose polyfills for `setImmediate`
+// (setimmediate) and for Promise (lie, through immediate) create <script> elements at runtime. Obsidian's review
+// rejects any code that does. In their place: src/compat/set-immediate.ts, the platform's own Promise, and no
+// Node stream (jszip's source asks for one only to offer Node streams, which the plugin never asks it for).
+const setImmediateShim = path.resolve(`${SRC}/compat/set-immediate.ts`);
+const jszipFromSource = { name: 'jszip-from-source', setup(build) {
+    build.onResolve({ filter: /^jszip$/ }, () => ({ path: path.resolve('node_modules/jszip/lib/index.js') }));
+    build.onResolve({ filter: /^(lie|readable-stream)$/ }, args => ({ path: args.path, namespace: 'jszip-stand-in' }));
+    build.onResolve({ filter: /^(setimmediate|immediate)$/ }, args => ({ errors: [{ text: `${args.path} creates <script> elements; jszip's utils.js is given src/compat/set-immediate.ts instead` }] }));
+    build.onLoad({ filter: /.*/, namespace: 'jszip-stand-in' }, args => ({ contents: args.path === 'lie' ? 'module.exports = Promise;' : 'module.exports = {};', loader: 'js' }));
+    build.onLoad({ filter: /[\\/]jszip[\\/]lib[\\/]utils\.js$/ }, async args => {
+        const source = await readFile(args.path, 'utf8');
+        const polyfill = 'require("setimmediate");';
+        if (!source.includes(polyfill)) throw new Error(`jszip's utils.js no longer loads ${polyfill}`);
+        return { contents: source.replace(polyfill, `var setImmediate = require(${JSON.stringify(setImmediateShim)}).immediate;`), loader: 'js' };
+    });
+} };
 // The logic that runs off the UI thread is built first, on its own, and handed to every other bundle as text:
 // main.js starts a worker from it (src/logic-host.ts). The plugin stays main.js, manifest.json and styles.css.
 const workerBuild = await build({ entryPoints: [`${SRC}/logic-worker.ts`], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2022',
@@ -79,7 +96,7 @@ const logicPlugin = { name: 'logic-worker-source', setup(build) {
 } };
 await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: true,
     format: 'cjs', platform: 'browser', target: 'es2022', external: ['obsidian', '@codemirror/state', '@codemirror/view', 'fs', 'child_process'], nodePaths: [path.resolve('node_modules')],
-    plugins: [bendPlugin, logicPlugin, scanPlugin], minify: true, metafile: true }).then(async result => {
+    plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource], minify: true, metafile: true }).then(async result => {
     const forbidden = Object.keys(result.metafile.inputs).filter(file => /^test\//.test(file));
     if (forbidden.length) throw new Error(`The plugin's bundle includes test code: ${forbidden.join(', ')}`);
     // The rules for what is written into a note run in the worker (src/logic.ts) and nowhere else: the UI thread's
@@ -89,6 +106,8 @@ await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: 
     if (onUiThread.length) throw new Error(`The note codecs belong in the worker, but the plugin's own bundle includes: ${onUiThread.join(', ')}`);
     if (Object.values(result.metafile.inputs).some(input => input.imports.some(item => (item.path === 'fs' || item.path === 'child_process') && item.kind === 'import-statement'))) throw new Error('Desktop filesystem modules must not use eager imports.');
     await writeFile(`${OUT}/bundle-meta.json`, JSON.stringify(result.metafile, null, 2));
+    // Obsidian's review rejects a plugin whose code creates <script> elements at runtime.
+    if (/createElement\(\s*["'`]script["'`]/i.test(await readFile('dist/main.js', 'utf8'))) throw new Error('main.js creates <script> elements.');
 });
 // Reference-client bundles are development-only compatibility oracles.
 if (!process.argv.includes('--release')) {
@@ -103,23 +122,23 @@ if (!process.argv.includes('--release')) {
         await copyFile(`test/compat/frozen/${name}`, `${OUT}/${name}`);
     }
 }
-await build({ entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin] });
-await build({ entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.cjs`, bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin] });
-await build({ entryPoints: [`${SRC}/epub.ts`], outfile: `${OUT}/epub-lifecycle.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin] });
-await build({ entryPoints: [`${SUPPORT}/video-view.ts`], outfile: `${OUT}/video-view.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin] });
-await build({ entryPoints: [`${SRC}/video-codec.ts`], outfile: `${OUT}/video-codec.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin] });
+await build({ entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
+await build({ entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.cjs`, bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
+await build({ entryPoints: [`${SRC}/epub.ts`], outfile: `${OUT}/epub-lifecycle.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
+await build({ entryPoints: [`${SUPPORT}/video-view.ts`], outfile: `${OUT}/video-view.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
+await build({ entryPoints: [`${SRC}/video-codec.ts`], outfile: `${OUT}/video-codec.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 await build({ entryPoints: [`${SRC}/codec.ts`], outfile: `${OUT}/codec.mjs`, bundle: true,
-    format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin], minify: true });
+    format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource], minify: true });
 await build({ entryPoints: [`${SRC}/exchange.ts`], outfile: `${OUT}/exchange.mjs`, bundle: true,
-    format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin], minify: true });
+    format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource], minify: true });
 await build({ entryPoints: [`${SRC}/epub-svg.ts`, `${SRC}/epub-layout.ts`, `${SRC}/native-pdf.ts`, `${SRC}/area.ts`, `${SRC}/pdf-write.ts`, `${SRC}/pdf-export.ts`, `${SRC}/pdf-flatten.ts`, `${SRC}/pdf-read.ts`, `${SRC}/pdf-import.ts`, `${SRC}/pdf-details.ts`, `${SRC}/note-template.ts`, `${SRC}/html-file.ts`, `${SRC}/drawing.ts`, `${SRC}/rest.ts`, `${SRC}/pdf-appearance.ts`, `${SRC}/publisher-conditions.ts`, `${SRC}/publisher-styles.ts`, `${SRC}/upgrade-backup.ts`, `${SRC}/dom-source.ts`, `${SRC}/markdown-map.ts`, `${SRC}/guest-agent.ts`, `${SRC}/epub-book.ts`, `${SRC}/web-snapshot.ts`, `${SRC}/epub-resolver.ts`, `${SRC}/selection-actions.ts`, `${SRC}/mark-style.ts`, `${SRC}/preferences.ts`, `${SRC}/html-selectors.ts`, `${SRC}/mark-actions.ts`, `${SRC}/remote-source.ts`, `${SRC}/link-navigation.ts`, `${SRC}/annotation-choices.ts`, `${SRC}/annotation-search.ts`, `${SRC}/remote-review.ts`, `${SRC}/drafts.ts`, `${SRC}/video-provider.ts`, `${SRC}/video-store.ts`, `${SRC}/collection-context.ts`, `${SRC}/collection-workspace.ts`, `${SRC}/embedded-video.ts`, `${SRC}/video-transcript.ts`, `${SRC}/local-source.ts`, `${SRC}/app-links.ts`, `${SRC}/archive-org.ts`, `${SRC}/in-place.ts`, `${SRC}/selection-links.ts`, `${SRC}/portable.ts`, `${SRC}/logic-host.ts`, `${SRC}/rewrite.ts`, `${SRC}/bytes.ts`, `${SRC}/progress.ts`, `${SRC}/pdf-text-memory.ts`, `${SRC}/web-fetch.ts`, `${SRC}/citations.ts`, `${SRC}/pdf-citations.ts`, `${SRC}/reference-note.ts`, `${SRC}/logic.ts`, `${SRC}/pdf-searchable.ts`, `${SRC}/scan-words.ts`, `${SRC}/scan-files.ts`, `${SRC}/scan-read.ts`, `${SRC}/scan-manifest.ts`, `${SRC}/scan-run.ts`, `${SRC}/scan-pending.ts`, `${SRC}/scan-engine.ts`, `${SRC}/shown-quote.ts`, `${SRC}/web-auth.ts`, `${SRC}/note-place.ts`, `${SRC}/every-match.ts`, `${SRC}/open-with.ts`, `${SRC}/open-with-install.ts`, `${SRC}/fb2-book.ts`, `${SRC}/fb3-book.ts`, `${SRC}/mobi-book.ts`, `${SRC}/page-ranges.ts`, `${SRC}/text-box.ts`, `${SRC}/selection-keys.ts`, `${SRC}/note-headings.ts`, `${SRC}/note-move.ts`], outdir: `${OUT}/readers`, bundle: true,
-    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], external: ['fs', 'child_process'], plugins: [bendPlugin, logicPlugin, scanPlugin] });
+    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], external: ['fs', 'child_process'], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 await build({ entryPoints: [`${SRC}/epub.ts`, `${SRC}/snapshot.ts`, `${SRC}/live-web.ts`], outdir: `${OUT}/readers`, bundle: true,
-    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], external: ['obsidian'], plugins: [bendPlugin, logicPlugin, scanPlugin] });
+    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], external: ['obsidian'], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 for (const [name, file] of [
     ['native-pdf', `${SRC}/native-pdf.ts`],
 ]) await build({ entryPoints: [file], outfile: `${OUT}/${name}.mjs`, bundle: true,
-    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin] });
+    format: 'esm', platform: 'browser', target: 'es2022', nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 }
 // The version is said in four places; a release with them out of step would be installed wrongly or not at all.
 {

@@ -15,6 +15,7 @@
   },
   "include": [
     "src/*.ts",
+    "src/compat/*.ts",
     "test/*.ts",
     "test/support/*.ts"
   ]
