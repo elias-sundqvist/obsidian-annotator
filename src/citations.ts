@@ -431,9 +431,32 @@ function nameOrder(texts: string[]): NameOrder {
     }
     return (Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0] as NameOrder) || 'given surname';
 }
-const YEARS = /(?<![\p{L}\d:/.\-–−])(1[5-9]\d\d|20\d\d)([a-z])?(?![\d\p{L}]|[-–−]\d|\.\d|\/)/gu;
+/**
+ * The character (a whole code point) just before `at`, for the checks a
+ * lookbehind would make: lookbehind is missing on older iOS.
+ */
+function charBefore(text: string, at: number): string {
+    if (at <= 0) return '';
+    const low = text.charCodeAt(at - 1),
+        high = at >= 2 ? text.charCodeAt(at - 2) : 0;
+    return low >= 0xdc00 && low <= 0xdfff && high >= 0xd800 && high <= 0xdbff
+        ? text.slice(at - 2, at)
+        : text.charAt(at - 1);
+}
+/** Matches of `pattern` in `text` whose preceding character is not one of `notAfter`. */
+function matchesNotAfter(text: string, pattern: RegExp, notAfter: RegExp): RegExpExecArray[] {
+    return [...text.matchAll(pattern)].filter(found => !notAfter.test(charBefore(text, found.index)));
+}
+// A match these reject is made only of digits, letters, commas and spaces, so
+// no match the lookbehind would allow starts inside it.
+const YEARS = /(1[5-9]\d\d|20\d\d)([a-z])?(?![\d\p{L}]|[-–−]\d|\.\d|\/)/gu,
+    NOT_BEFORE_YEAR = /^[\p{L}\d:/.\-–−]$/u,
+    NOT_BEFORE_CITED_YEAR = /^[\d\p{L}]$/u;
 function yearsIn(text: string): { at: number; year: string }[] {
-    return [...text.matchAll(YEARS)].map(found => ({ at: found.index, year: found[1] + (found[2] || '') }));
+    return matchesNotAfter(text, YEARS, NOT_BEFORE_YEAR).map(found => ({
+        at: found.index,
+        year: found[1] + (found[2] || '')
+    }));
 }
 /** Where an entry's authors end and the rest (year, title) begins. */
 function authorsEnd(text: string, order: NameOrder): number {
@@ -809,11 +832,11 @@ function scan(checked: Checked, text: string, labels: Map<string, number>, codes
         for (const part of inner.split(';')) {
             const at = base + offset;
             offset += part.length + 1;
-            const years = [
-                ...part.matchAll(
-                    /(?<![\d\p{L}])((?:1[5-9]|20)\d\d)([a-h])?(?![\p{L}\d])(?:\s*,\s*([a-h])(?![\p{L}\d.]))*/gu
-                )
-            ];
+            const years = matchesNotAfter(
+                part,
+                /((?:1[5-9]|20)\d\d)([a-h])?(?![\p{L}\d])(?:\s*,\s*([a-h])(?![\p{L}\d.]))*/gu,
+                NOT_BEFORE_CITED_YEAR
+            );
             if (!years.length) continue;
             const before = part
                 .slice(0, years[0].index)
