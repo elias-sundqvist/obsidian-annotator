@@ -1,3 +1,6 @@
 # Preserve the captured document's real boundary-completion whitespace.
 test/fixtures/persistent-highlights.md whitespace=-blank-at-eof
 test/fixtures/cross-compatibility-live.md whitespace=-blank-at-eof
+
+# What Bend makes of the proofs: generated, kept so the plugin builds without Bend.
+proofs/compiled/*.mjs linguist-generated=true

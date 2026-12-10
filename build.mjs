@@ -8,12 +8,19 @@ import { spawnSync } from 'node:child_process';
 // ordinary browser JS: no compiler, Node loader, telemetry or first-import work.
 // Bend 2.0.40 is a single binary: `bend file.bend -o out.mjs` checks the file
 // and emits an ES module whose default export holds every definition.
+//
+// What Bend emits is also kept in the repository (proofs/compiled), so the plugin builds where Bend is not
+// installed, such as Obsidian's review of a release: there the build takes the kept modules, after checking that
+// they were made from exactly the Bend sources in the checkout. Where Bend is installed, the build compiles the
+// sources and brings proofs/compiled up to date; CI fails if that changed anything, so what is kept is always what
+// Bend makes of the sources. Nothing about the proofs changes: they are checked with Bend (npm run proofs).
 const bendBin = process.env.BEND_BIN || 'bend';
 const bendEnv = { ...process.env, BEND_NO_TELEMETRY: '1' };
 const bendVersion = spawnSync(bendBin, ['version'], { encoding: 'utf8', env: bendEnv });
-if (bendVersion.status !== 0) throw new Error(`Bend compiler not found (${bendBin}); set BEND_BIN`);
+const haveBend = bendVersion.status === 0;
+if (!haveBend && process.env.BEND_BIN) throw new Error(`Bend compiler not found (${bendBin})`);
 // Where things are: the plugin's source, the proofs it is built from, and what the tests are built into.
-const SRC = 'src', PROOFS = 'proofs', OUT = 'test/.generated', SUPPORT = 'test/support';
+const SRC = 'src', PROOFS = 'proofs', OUT = 'test/.generated', SUPPORT = 'test/support', COMPILED = `${PROOFS}/compiled`;
 const wrappers = ['bridge.mjs', 'typed-annotations.mjs', 'video-crud.mjs', 'reader.mjs', 'citations.mjs', 'chapters.mjs'].map(name => `${PROOFS}/${name}`);
 const roots = new Map();
 for (const wrapper of wrappers) {
@@ -30,29 +37,61 @@ for (const file of (await readdir(PROOFS)).filter(f => f.endsWith('.bend')).sort
     if (/@unsafe|\?TODO/.test(source)) throw new Error(`Unsafe or incomplete Bend source: ${file}`);
     hash.update(source);
 }
-hash.update(bendVersion.stdout);
+// The Bend sources alone, which the kept modules are checked against, and with the compiler's version, which keys
+// the cache of what this machine's Bend made.
+const sources = hash.copy().digest('hex');
+hash.update(haveBend ? bendVersion.stdout : 'kept');
 const fingerprint = hash.digest('hex');
+const compiledManifest = `${COMPILED}/manifest.json`;
+let kept;
+if (haveBend) {
+    await mkdir(COMPILED, { recursive: true });
+    kept = { bend: bendVersion.stdout.trim(), sources, modules: {} };
+} else {
+    try { kept = JSON.parse(await readFile(compiledManifest, 'utf8')); } catch { throw new Error(`Bend compiler not found (${bendBin}), and there is no ${compiledManifest} to build from; set BEND_BIN`); }
+    if (kept.sources !== sources) throw new Error(`Bend compiler not found (${bendBin}), and ${COMPILED} was made from other Bend sources than these; install Bend (or set BEND_BIN) to compile them`);
+    console.log(`Bend is not installed: building from ${COMPILED} (made by ${kept.bend} from these Bend sources)`);
+}
 await mkdir(OUT, { recursive: true });
 await mkdir('dist', { recursive: true });
-let queue = Promise.resolve();
+// Every root module's code, compiled now (or taken from this machine's cache of what its Bend made), or read from
+// proofs/compiled where Bend is not installed.
+const bendCode = new Map();
+for (const [root, names] of roots) {
+    const name = path.basename(root, '.bend');
+    if (!names.length) throw new Error(`No explicit Bend exports for ${root}`);
+    if (!haveBend) {
+        if (!kept.modules[name]) throw new Error(`${COMPILED} has no ${name}.mjs`);
+        const code = await readFile(`${COMPILED}/${name}.mjs`, 'utf8');
+        if (createHash('sha256').update(code).digest('hex') !== kept.modules[name]) throw new Error(`${COMPILED}/${name}.mjs is not the module ${compiledManifest} records`);
+        bendCode.set(root, code);
+        continue;
+    }
+    const file = `${OUT}/${createHash('sha256').update(fingerprint + root + JSON.stringify(names)).digest('hex')}.mjs`;
+    let code;
+    try { code = await readFile(file, 'utf8'); } catch {
+        console.log(`Compiling ${path.basename(root)}: ${names.join(', ')}`);
+        const compiled = spawnSync(bendBin, [root, '-o', path.resolve(file)], { encoding: 'utf8', env: bendEnv });
+        if (compiled.status !== 0) throw new Error(`Bend refused ${path.basename(root)}:\n${compiled.stdout}${compiled.stderr}`);
+        code = await readFile(file, 'utf8');
+    }
+    bendCode.set(root, code);
+    kept.modules[name] = createHash('sha256').update(code).digest('hex');
+    let old = null;
+    try { old = await readFile(`${COMPILED}/${name}.mjs`, 'utf8'); } catch { /* not kept yet */ }
+    if (old !== code) await writeFile(`${COMPILED}/${name}.mjs`, code);
+}
+if (haveBend) {
+    const record = JSON.stringify({ ...kept, modules: Object.fromEntries(Object.entries(kept.modules).sort()) }, null, 2) + '\n';
+    let old = null;
+    try { old = await readFile(compiledManifest, 'utf8'); } catch { /* not kept yet */ }
+    if (old !== record) await writeFile(compiledManifest, record);
+}
 const bendPlugin = { name: 'bend-ahead-of-time', setup(build) {
     build.onLoad({ filter: /\.bend$/ }, args => {
-        const job = queue.then(async () => {
-            const names = roots.get(args.path);
-            if (!names?.length) throw new Error(`No explicit Bend exports for ${args.path}`);
-            const key = createHash('sha256').update(fingerprint + args.path + JSON.stringify(names)).digest('hex');
-            const file = `${OUT}/${key}.mjs`;
-            let code;
-            try { code = await readFile(file, 'utf8'); } catch {
-                console.log(`Compiling ${path.basename(args.path)}: ${names.join(', ')}`);
-                const compiled = spawnSync(bendBin, [args.path, '-o', path.resolve(file)], { encoding: 'utf8', env: bendEnv });
-                if (compiled.status !== 0) throw new Error(`Bend refused ${path.basename(args.path)}:\n${compiled.stdout}${compiled.stderr}`);
-                code = await readFile(file, 'utf8');
-            }
-            return { contents: code, loader: 'js' };
-        });
-        queue = job.then(() => undefined, () => undefined);
-        return job;
+        const code = bendCode.get(args.path);
+        if (code === undefined) throw new Error(`No explicit Bend exports for ${args.path}`);
+        return { contents: code, loader: 'js' };
     });
 } };
 // jszip is bundled from its source, not from its prebuilt dist/jszip.min.js, whose polyfills for `setImmediate`

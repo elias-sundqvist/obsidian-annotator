@@ -87,3 +87,10 @@ jobs:
 
       - name: Build the plugin and run its tests
         run: npm run test:reader
+
+      # proofs/compiled keeps what Bend makes of the proofs, so the plugin builds without Bend. The build above
+      # rewrote it from the sources; a change means the kept modules were not brought up to date with them.
+      - name: The kept Bend output is what Bend makes of the sources
+        run: |
+          changed="$(git status --porcelain -- proofs/compiled)"
+          test -z "$changed" || { echo "::error::proofs/compiled is not up to date with the Bend sources; run npm run build with Bend and commit it."; echo "$changed"; exit 1; }
