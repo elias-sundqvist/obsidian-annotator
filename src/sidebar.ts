@@ -1158,9 +1158,9 @@ export class AnnotationView extends ItemView {
             describe(
                 actions.createSpan({
                     cls: 'annotator-editor-hint',
-                    text: `${isMac(this.contentEl) ? '⌘' : 'Ctrl'} ↵`
+                    text: `${isMac() ? '⌘' : 'Ctrl'} ↵`
                 }),
-                `Save with ${isMac(this.contentEl) ? 'Cmd' : 'Ctrl'}+Enter, cancel with Escape`
+                `Save with ${isMac() ? 'Cmd' : 'Ctrl'}+Enter, cancel with Escape`
             );
 
             if (preview) {
@@ -2177,8 +2177,8 @@ function sourceName(key: string) {
             .pop() || key;
     return tail.replace(/\.[a-z0-9]+$/i, '');
 }
-function isMac(element: HTMLElement) {
-    return /Mac|iPhone|iPad/.test(element.ownerDocument.defaultView?.navigator.platform || '');
+function isMac() {
+    return Platform.isMacOS || Platform.isIosApp;
 }
 // A date on every card: the formatters are made once, not once a card.
 let thisYear: Intl.DateTimeFormat | null = null,

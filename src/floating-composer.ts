@@ -1,4 +1,4 @@
-import { Scope, setIcon, type App, type TFile } from 'obsidian';
+import { Platform, Scope, setIcon, type App, type TFile } from 'obsidian';
 import { createCommentEditor, type CommentEditor } from './rich-editor';
 import { INKS, inkLabel, type Ink, type InkLabels } from './ink';
 import type { MarkStyle } from './mark-style';
@@ -193,7 +193,7 @@ export class FloatingComposer {
         if (!model.mobile)
             actions.createSpan({
                 cls: 'annotator-editor-hint',
-                text: `${/Mac|iPhone|iPad/.test(doc.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
+                text: `${Platform.isMacOS || Platform.isIosApp ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
             });
         root.addEventListener('keydown', this.keys, true);
         const keymap = (
