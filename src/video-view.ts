@@ -21,6 +21,7 @@ import { leadingImage, type PageArea } from './area';
 import { noteGist } from './ink';
 import { DEFAULT_SELECTION_KEYS, pressed, type SelectionKeys } from './selection-keys';
 import { retitleHeader } from './note-title';
+import { inputMethodKey } from './input-method';
 
 export const VIDEO_VIEW = 'annotator-native-video';
 export interface VideoCallbacks {
@@ -143,7 +144,7 @@ export class VideoView extends FileView {
         if (!save && !cancel) return;
         event.preventDefault();
         event.stopPropagation();
-        if (!this.busy && !event.isComposing && event.keyCode !== 229 && !this.composingEditors.has(target)) {
+        if (!this.busy && !event.isComposing && !inputMethodKey(event) && !this.composingEditors.has(target)) {
             if (save) void this.save();
             else this.cancelDraft();
         }
@@ -880,7 +881,7 @@ export class VideoView extends FileView {
                 if (!current()) return;
                 if (
                     event.isComposing ||
-                    event.keyCode === 229 ||
+                    inputMethodKey(event) ||
                     event.altKey ||
                     event.ctrlKey ||
                     event.metaKey ||

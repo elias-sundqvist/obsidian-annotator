@@ -2,6 +2,7 @@ import type { SourceCapture } from './source';
 import { DEFAULT_INK, INKS, inkAt, inkLabel, type Ink, type InkLabels } from './ink';
 import { DEFAULT_STYLE, STYLE_ACTIONS, STYLE_NAMES, nextStyle, styleIcon, type MarkStyle } from './mark-style';
 import { DEFAULT_SELECTION_KEYS, pressed, type SelectionKeys } from './selection-keys';
+import { inputMethodKey } from './input-method';
 // Match the self-contained guest helper; the editing-island regressions cover both.
 function editingContext(target: EventTarget | null): boolean {
     const element =
@@ -222,7 +223,7 @@ export class SelectionActions {
         if (
             !this.menu ||
             event.isComposing ||
-            event.keyCode === 229 ||
+            inputMethodKey(event) ||
             event.ctrlKey ||
             event.metaKey ||
             event.altKey ||

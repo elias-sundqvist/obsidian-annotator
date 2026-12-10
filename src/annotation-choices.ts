@@ -1,3 +1,4 @@
+import { inputMethodKey } from './input-method';
 export interface ActivationPoint {
     x: number;
     y: number;
@@ -68,7 +69,7 @@ export function chooseAnnotation(doc: Document, choices: AnnotationChoice[], ope
     const key = (event: KeyboardEvent) => {
         if (
             event.isComposing ||
-            event.keyCode === 229 ||
+            inputMethodKey(event) ||
             event.ctrlKey ||
             event.metaKey ||
             event.altKey ||

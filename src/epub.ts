@@ -25,6 +25,7 @@ import { fixedPageFit, fixedSpreads, type FixedSpread, type PageViewport } from 
 import { applyPublisherStyles, publisherEnvironment, type PublisherStyles } from './publisher-styles';
 import type { ReaderPreferences, ReadingPosition } from './preferences';
 import { retitleHeader } from './note-title';
+import { inputMethodKey } from './input-method';
 interface EpubCallbacks extends ReaderCallbacks {
     preferences(): ReaderPreferences;
     progress(path: string): ReadingPosition | null;
@@ -311,7 +312,7 @@ export class EpubView extends FileView {
                         ' '
                     ].includes(event.key) &&
                     !event.isComposing &&
-                    event.keyCode !== 229
+                    !inputMethodKey(event)
                 )
                     releaseAnchor();
             });

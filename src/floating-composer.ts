@@ -2,6 +2,7 @@ import { Scope, setIcon, type App, type TFile } from 'obsidian';
 import { createCommentEditor, type CommentEditor } from './rich-editor';
 import { INKS, inkLabel, type Ink, type InkLabels } from './ink';
 import type { MarkStyle } from './mark-style';
+import { inputMethodKey } from './input-method';
 
 /**
  * The note composer, on the page.
@@ -237,7 +238,7 @@ export class FloatingComposer {
     }
     private release: () => void = () => {};
     private keys = (event: KeyboardEvent) => {
-        if (this.closed || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+        if (this.closed || event.isComposing || inputMethodKey(event) || event.defaultPrevented) return;
         const save = event.key === 'Enter' && (event.ctrlKey || event.metaKey),
             cancel = event.key === 'Escape';
         if (!save && !cancel) return;

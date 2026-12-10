@@ -27,6 +27,7 @@ import { createCommentEditor, type CommentEditor } from './rich-editor';
 import { describePages } from './page-ranges';
 import { keyLabel } from './selection-keys';
 import { arrange, tabs as partitionTabs } from '../proofs/reader.mjs';
+import { inputMethodKey } from './input-method';
 
 type Tab = 'annotations' | 'notes';
 const COMMENT_FIELD = 'Annotation comment (Markdown)',
@@ -99,7 +100,7 @@ export class AnnotationView extends ItemView {
             return;
         event.preventDefault();
         event.stopPropagation();
-        if (!event.isComposing && event.keyCode !== 229 && this.composing !== this.sessionKey() && !this.plugin.busy) {
+        if (!event.isComposing && !inputMethodKey(event) && this.composing !== this.sessionKey() && !this.plugin.busy) {
             if (save) void this.plugin.save();
             else this.plugin.dismissEdit();
         }
@@ -1567,7 +1568,7 @@ export class AnnotationView extends ItemView {
                 excerpt.onkeydown = event => {
                     if (
                         event.isComposing ||
-                        event.keyCode === 229 ||
+                        inputMethodKey(event) ||
                         event.altKey ||
                         event.ctrlKey ||
                         event.metaKey ||
@@ -1706,7 +1707,7 @@ export class AnnotationView extends ItemView {
                             };
                         }
                         actions.onkeydown = key => {
-                            if (current(actions) && key.key === 'Escape' && !key.isComposing && key.keyCode !== 229) {
+                            if (current(actions) && key.key === 'Escape' && !key.isComposing && !inputMethodKey(key)) {
                                 key.preventDefault();
                                 key.stopPropagation();
                                 this.show();
@@ -1747,7 +1748,7 @@ export class AnnotationView extends ItemView {
                             };
                         }
                         actions.onkeydown = key => {
-                            if (current(actions) && key.key === 'Escape' && !key.isComposing && key.keyCode !== 229) {
+                            if (current(actions) && key.key === 'Escape' && !key.isComposing && !inputMethodKey(key)) {
                                 key.preventDefault();
                                 key.stopPropagation();
                                 this.show();
@@ -1781,7 +1782,12 @@ export class AnnotationView extends ItemView {
                         if (current(cancel)) this.show();
                     };
                     actions.onkeydown = event => {
-                        if (current(actions) && event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
+                        if (
+                            current(actions) &&
+                            event.key === 'Escape' &&
+                            !event.isComposing &&
+                            !inputMethodKey(event)
+                        ) {
                             event.preventDefault();
                             event.stopPropagation();
                             cancel.focus();
