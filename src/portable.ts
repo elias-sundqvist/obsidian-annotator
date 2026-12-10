@@ -8,8 +8,9 @@
 
 /** A random identifier in the form of a version-4 UUID. */
 export function uuid(): string {
-    const source = globalThis.crypto as Crypto & { randomUUID?: () => string };
-    if (typeof source?.randomUUID === 'function') return source.randomUUID();
+    // The global itself, not window's: the logic worker has no window.
+    const source: Partial<Pick<Crypto, 'randomUUID'>> & Pick<Crypto, 'getRandomValues'> = crypto;
+    if (typeof source.randomUUID === 'function') return source.randomUUID();
     const bytes = new Uint8Array(16);
     source.getRandomValues(bytes);
     bytes[6] = (bytes[6] & 0x0f) | 0x40;

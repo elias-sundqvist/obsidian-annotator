@@ -8283,7 +8283,7 @@ export default class AnnotatorPlugin extends Plugin {
     openWithPlace(): InstallPlace | null {
         if (Platform.isMobile || !Platform.isDesktopApp) return null;
         const host = (
-            globalThis as unknown as { process?: { platform?: string; env?: Record<string, string | undefined> } }
+            window as unknown as { process?: { platform?: string; env?: Record<string, string | undefined> } }
         ).process;
         return installPlace(host?.platform || '', host?.env || {});
     }
@@ -9055,7 +9055,7 @@ export default class AnnotatorPlugin extends Plugin {
     /** Where web sources read where they are are downloaded to on this computer, outside every vault. Replaceable (tests). */
     cacheFolder(): string | null {
         const host = (
-            globalThis as unknown as { process?: { platform?: string; env?: Record<string, string | undefined> } }
+            window as unknown as { process?: { platform?: string; env?: Record<string, string | undefined> } }
         ).process;
         let home = '';
         try {
@@ -9474,7 +9474,7 @@ export default class AnnotatorPlugin extends Plugin {
     }
     private homeFolder(): string {
         // The desktop app's own process says where the home folder is; a phone has none to name.
-        const env = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env,
+        const env = (window as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env,
             home = env?.HOME || env?.USERPROFILE;
         if (!home)
             throw new Error(

@@ -3080,7 +3080,7 @@ export class NativePdf {
         });
         const found: number[] = [];
         // pdf.js's own numbers for "draw a picture"; the library says them where it is at hand.
-        const ops = (globalThis as { pdfjsLib?: { OPS?: Record<string, number> } }).pdfjsLib?.OPS,
+        const ops = (window as { pdfjsLib?: { OPS?: Record<string, number> } }).pdfjsLib?.OPS,
             pictures = new Set(
                 ops
                     ? [
