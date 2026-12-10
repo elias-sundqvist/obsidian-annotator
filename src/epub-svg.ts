@@ -6,10 +6,10 @@ export function parseSvgPage(source: string, host: Document): { document: Docume
     if (source.length > 2 * 1024 * 1024) throw new Error('SVG EPUB page exceeds the size limit.');
     if (/<!DOCTYPE|<!ENTITY/i.test(source))
         throw new Error('SVG EPUB pages with DTD/entity declarations are unsupported.');
-    const document = new host.defaultView!.DOMParser().parseFromString(source, 'image/svg+xml');
-    const root = document.documentElement;
+    const doc = new host.defaultView!.DOMParser().parseFromString(source, 'image/svg+xml');
+    const root = doc.documentElement;
     if (
-        document.querySelector('parsererror') ||
+        doc.querySelector('parsererror') ||
         root.namespaceURI !== 'http://www.w3.org/2000/svg' ||
         root.localName !== 'svg'
     )
@@ -31,5 +31,5 @@ export function parseSvgPage(source: string, host: Document): { document: Docume
         height > Number.MAX_SAFE_INTEGER
     )
         throw new Error('Invalid SVG EPUB page viewport dimensions.');
-    return { document, viewport: { width, height } };
+    return { document: doc, viewport: { width, height } };
 }

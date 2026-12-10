@@ -23,8 +23,8 @@ export interface PageViewport {
     width: number;
     height: number;
 }
-export function fixedPageViewport(document: Document): PageViewport {
-    const declarations = Array.from(document.querySelectorAll('meta[name]')).filter(
+export function fixedPageViewport(doc: Document): PageViewport {
+    const declarations = Array.from(doc.querySelectorAll('meta[name]')).filter(
         node => node.getAttribute('name')?.toLowerCase() === 'viewport'
     );
     if (declarations.length !== 1)
@@ -59,8 +59,8 @@ export function fixedPageFit(page: PageViewport, available: PageViewport) {
 
 export type SpreadPolicy = 'auto' | 'none' | 'both' | 'landscape' | 'portrait';
 export type PageSide = 'left' | 'right' | 'center';
-export function publicationSpread(document: Document): SpreadPolicy {
-    const metadata = document.getElementsByTagNameNS('*', 'metadata')[0];
+export function publicationSpread(doc: Document): SpreadPolicy {
+    const metadata = doc.getElementsByTagNameNS('*', 'metadata')[0];
     const values = Array.from(metadata?.getElementsByTagNameNS('*', 'meta') || [])
         .filter(node => node.getAttribute('property') === 'rendition:spread')
         .map(node => node.textContent?.trim() || '');

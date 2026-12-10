@@ -137,12 +137,12 @@ function placeHint(root: HTMLElement, hint: HTMLElement) {
 }
 /** Lucide "sticky-note", inlined: the page note's marker is drawn by the reader, which has no host icons. */
 const PAGE_NOTE_ICON = ['M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z', 'M15 3v4a2 2 0 0 0 2 2h4'];
-function pageNoteIcon(document: Document): SVGSVGElement {
-    const icon = document.createElementNS(SVG_NS, 'svg');
+function pageNoteIcon(doc: Document): SVGSVGElement {
+    const icon = doc.createElementNS(SVG_NS, 'svg');
     icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('aria-hidden', 'true');
     for (const d of PAGE_NOTE_ICON) {
-        const path = document.createElementNS(SVG_NS, 'path');
+        const path = doc.createElementNS(SVG_NS, 'path');
         path.setAttribute('d', d);
         icon.appendChild(path);
     }
@@ -334,8 +334,8 @@ export class NativePdf {
         // Only a link to another place in this document: one that leaves the app has nothing here to come back from.
         if (!link || !(link.getAttribute('href') || '').startsWith('#')) return;
         const viewer = nativeViewer(this.view),
-            document = this.document;
-        if (!viewer || !document) return;
+            doc = this.document;
+        if (!viewer || !doc) return;
         const from = {
             page: viewer.currentPageNumber,
             top: viewer.container?.scrollTop ?? 0,
@@ -344,7 +344,7 @@ export class NativePdf {
         // Read after the host has moved: a link that went nowhere to speak of leaves no trail.
         window.setTimeout(() => {
             const now = nativeViewer(this.view);
-            if (this.disposed || !now || this.document !== document) return;
+            if (this.disposed || !now || this.document !== doc) return;
             const moved =
                 now.currentPageNumber !== from.page ||
                 Math.abs((now.container?.scrollTop ?? 0) - from.top) >
@@ -1998,8 +1998,8 @@ export class NativePdf {
         // A drawing is its strokes; the box around them only shows while it is the one in hand. The strokes are built from the numbers that were read, never from stored markup.
         mark.classList.add('annotator-drawing-mark');
         mark.setAttribute(note ? 'aria-description' : 'aria-label', `Drawing on page ${area.page}: open its note`);
-        const document = pageEl.ownerDocument,
-            svg = document.createElementNS(SVG_NS, 'svg');
+        const doc = pageEl.ownerDocument,
+            svg = doc.createElementNS(SVG_NS, 'svg');
         svg.setAttribute('class', 'annotator-drawing-strokes');
         svg.setAttribute('viewBox', `0 0 ${drawing.width} ${drawing.height}`);
         svg.setAttribute('preserveAspectRatio', 'none');
@@ -2008,7 +2008,7 @@ export class NativePdf {
         svg.dataset.annotationId = annotation.id;
         svg.classList.toggle('is-active', this.activeId === annotation.id);
         for (const line of drawingPaths(drawing.strokes)) {
-            const path = document.createElementNS(SVG_NS, 'path');
+            const path = doc.createElementNS(SVG_NS, 'path');
             path.setAttribute('d', line.d);
             path.setAttribute('stroke-width', String(line.pen));
             path.addEventListener('click', event => {
@@ -2220,8 +2220,8 @@ export class NativePdf {
             mark.focus({ preventScroll: true });
         }
         if (this.activeId !== annotation.id) return;
-        const document = pageEl.ownerDocument,
-            grip = document.createElement('span');
+        const doc = pageEl.ownerDocument,
+            grip = doc.createElement('span');
         grip.className = 'annotator-area-grip is-move';
         grip.setAttribute('aria-hidden', 'true');
         mark.appendChild(grip);
@@ -2249,9 +2249,9 @@ export class NativePdf {
             };
             const end = (to: PointerEvent) => {
                 if ((to.pointerId ?? 0) !== id) return;
-                document.removeEventListener('pointermove', move, true);
-                document.removeEventListener('pointerup', end, true);
-                document.removeEventListener('pointercancel', end, true);
+                doc.removeEventListener('pointermove', move, true);
+                doc.removeEventListener('pointerup', end, true);
+                doc.removeEventListener('pointercancel', end, true);
                 mark.classList.remove('is-moving');
                 if (to.type === 'pointercancel') {
                     dx = startX;
@@ -2259,9 +2259,9 @@ export class NativePdf {
                     show();
                 } else commit();
             };
-            document.addEventListener('pointermove', move, true);
-            document.addEventListener('pointerup', end, true);
-            document.addEventListener('pointercancel', end, true);
+            doc.addEventListener('pointermove', move, true);
+            doc.addEventListener('pointerup', end, true);
+            doc.addEventListener('pointercancel', end, true);
         });
         // The pencil at its corner opens it: erase strokes, add to it, give it another ink.
         const edit = layer.createEl('button', {
@@ -2271,7 +2271,7 @@ export class NativePdf {
         edit.style.left = `${(area.x + area.w) / 100}%`;
         edit.style.top = `${area.y / 100}%`;
         // The pencil is drawn here: this file runs where the app's icons are not at hand.
-        const icon = document.createElementNS(SVG_NS, 'svg');
+        const icon = doc.createElementNS(SVG_NS, 'svg');
         icon.setAttribute('viewBox', '0 0 24 24');
         icon.setAttribute('class', 'svg-icon');
         icon.setAttribute('aria-hidden', 'true');
@@ -2279,7 +2279,7 @@ export class NativePdf {
             'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z',
             'm15 5 4 4'
         ]) {
-            const path = document.createElementNS(SVG_NS, 'path');
+            const path = doc.createElementNS(SVG_NS, 'path');
             path.setAttribute('d', d);
             icon.appendChild(path);
         }
@@ -2419,7 +2419,7 @@ export class NativePdf {
                     x0 = event.clientX,
                     y0 = event.clientY,
                     id = event.pointerId ?? 0,
-                    document = pageEl.ownerDocument;
+                    doc = pageEl.ownerDocument;
                 mark.classList.add('is-moving');
                 const move = (to: PointerEvent) => {
                     if ((to.pointerId ?? 0) !== id || !box.width || !box.height) return;
@@ -2444,10 +2444,10 @@ export class NativePdf {
                         to.preventDefault();
                         to.stopPropagation();
                     }
-                    document.removeEventListener('pointermove', move, true);
-                    document.removeEventListener('pointerup', end, true);
-                    document.removeEventListener('pointercancel', end, true);
-                    document.removeEventListener('keydown', end, true);
+                    doc.removeEventListener('pointermove', move, true);
+                    doc.removeEventListener('pointerup', end, true);
+                    doc.removeEventListener('pointercancel', end, true);
+                    doc.removeEventListener('keydown', end, true);
                     mark.classList.remove('is-moving');
                     // Escape while dragging, or the pointer taken away, puts the region back where it was.
                     if (to.type !== 'pointerup') {
@@ -2455,10 +2455,10 @@ export class NativePdf {
                         show();
                     } else commit();
                 };
-                document.addEventListener('pointermove', move, true);
-                document.addEventListener('pointerup', end, true);
-                document.addEventListener('pointercancel', end, true);
-                document.addEventListener('keydown', end, true);
+                doc.addEventListener('pointermove', move, true);
+                doc.addEventListener('pointerup', end, true);
+                doc.addEventListener('pointercancel', end, true);
+                doc.addEventListener('keydown', end, true);
             });
         }
     }
@@ -2500,8 +2500,8 @@ export class NativePdf {
         this.stopArea?.();
         this.settleDrawing?.();
         const root = this.view.contentEl,
-            document = root.ownerDocument,
-            view = document.defaultView!;
+            doc = root.ownerDocument,
+            view = doc.defaultView!;
         const editPage = edit
             ? root.querySelector<HTMLElement>(`.page[data-page-number="${edit.drawing.page}"]`)
             : null;
@@ -2539,7 +2539,7 @@ export class NativePdf {
                 const factor =
                         Number.parseFloat(view.getComputedStyle(page).getPropertyValue('--scale-factor')) || 96 / 72,
                     box = pageBox(page);
-                svg = document.createElementNS(SVG_NS, 'svg');
+                svg = doc.createElementNS(SVG_NS, 'svg');
                 svg.setAttribute('class', 'annotator-drawing-live');
                 svg.setAttribute('aria-hidden', 'true');
                 svg.setAttribute('preserveAspectRatio', 'none');
@@ -2563,7 +2563,7 @@ export class NativePdf {
             for (let i = 0; i < lines.length; i++) {
                 let path = paths[i] as SVGPathElement | undefined;
                 if (!path) {
-                    path = document.createElementNS(SVG_NS, 'path');
+                    path = doc.createElementNS(SVG_NS, 'path');
                     stroke.group.appendChild(path);
                 }
                 if (path.getAttribute('d') !== lines[i].d) path.setAttribute('d', lines[i].d);
@@ -2586,7 +2586,7 @@ export class NativePdf {
         // The eraser takes away whole strokes of this drawing that it passes over.
         const rub = (event: PointerEvent) => {
             const page = (
-                document.elementFromPoint?.(event.clientX, event.clientY) || (event.target as Element | null)
+                doc.elementFromPoint?.(event.clientX, event.clientY) || (event.target as Element | null)
             )?.closest?.<HTMLElement>('.page[data-page-number]');
             if (!page) return;
             const box = pageBox(page),
@@ -2624,7 +2624,7 @@ export class NativePdf {
             }
         };
         const scrollerOf = (element: HTMLElement | null) => {
-            for (let node = element; node && node !== document.body; node = node.parentElement) {
+            for (let node = element; node && node !== doc.body; node = node.parentElement) {
                 const style = view.getComputedStyle(node);
                 if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) return node;
             }
@@ -2759,7 +2759,7 @@ export class NativePdf {
             if (event.button !== 0) return;
             event.preventDefault();
             event.stopPropagation();
-            const group = document.createElementNS(SVG_NS, 'g');
+            const group = doc.createElementNS(SVG_NS, 'g');
             group.dataset.annotatorInk = ink;
             live(page).appendChild(group);
             current = {
@@ -2950,10 +2950,10 @@ export class NativePdf {
             this.drawAction?.setAttribute('aria-pressed', 'false');
             for (const type of touches) root.removeEventListener(type, touch);
             root.removeEventListener('pointerdown', down, true);
-            document.removeEventListener('pointermove', move, true);
-            document.removeEventListener('pointerup', up, true);
-            document.removeEventListener('pointercancel', lost, true);
-            document.removeEventListener('keydown', key, true);
+            doc.removeEventListener('pointermove', move, true);
+            doc.removeEventListener('pointerup', up, true);
+            doc.removeEventListener('pointercancel', lost, true);
+            doc.removeEventListener('keydown', key, true);
             if (this.stopDrawing === stopNow) this.stopDrawing = null;
         };
         undo.onclick = takeBack;
@@ -2965,14 +2965,14 @@ export class NativePdf {
         this.drawAction?.setAttribute('aria-pressed', 'true');
         for (const type of touches) root.addEventListener(type, touch, { passive: true });
         root.addEventListener('pointerdown', down, true);
-        document.addEventListener('pointermove', move, true);
-        document.addEventListener('pointerup', up, true);
-        document.addEventListener('pointercancel', lost, true);
-        document.addEventListener('keydown', key, true);
+        doc.addEventListener('pointermove', move, true);
+        doc.addEventListener('pointerup', up, true);
+        doc.addEventListener('pointercancel', lost, true);
+        doc.addEventListener('keydown', key, true);
         if (edit && editPage) {
             // The saved strokes, as the hand made them, become strokes of this session; the saved drawing is hidden behind them.
             const { width, height, page: number } = edit.drawing,
-                svg = document.createElementNS(SVG_NS, 'svg');
+                svg = doc.createElementNS(SVG_NS, 'svg');
             svg.setAttribute('class', 'annotator-drawing-live');
             svg.setAttribute('aria-hidden', 'true');
             svg.setAttribute('preserveAspectRatio', 'none');
@@ -2980,7 +2980,7 @@ export class NativePdf {
             editPage.querySelector(':scope > .annotator-drawing-live')?.remove();
             editPage.appendChild(svg);
             for (const lines of handStrokes(edit.drawing.strokes)) {
-                const group = document.createElementNS(SVG_NS, 'g');
+                const group = doc.createElementNS(SVG_NS, 'g');
                 group.dataset.annotatorInk = ink;
                 svg.appendChild(group);
                 const samples: number[] = [];
@@ -3181,8 +3181,8 @@ export class NativePdf {
                 side = Math.max(base.width, base.height);
             if (!(side > 0)) return null;
             const viewport = source.getViewport({ scale: Math.min(300 / 72, long / side), rotation }),
-                document = this.view.contentEl.ownerDocument,
-                canvas = document.createElement('canvas');
+                ownDocument = this.view.contentEl.ownerDocument,
+                canvas = ownDocument.createElement('canvas');
             canvas.width = Math.max(1, Math.round(viewport.width));
             canvas.height = Math.max(1, Math.round(viewport.height));
             const context = canvas.getContext('2d');
@@ -3191,7 +3191,7 @@ export class NativePdf {
                 context.fillStyle = '#ffffff';
                 context.fillRect(0, 0, canvas.width, canvas.height);
                 await source.render({ canvasContext: context, viewport, background: '#ffffff' }).promise;
-                const win = document.defaultView,
+                const win = ownDocument.defaultView,
                     hold = (value: number, most: number) => Math.max(0, Math.min(most, Math.round(value))),
                     left = part ? hold((canvas.width * part.x) / 10000, canvas.width - 1) : 0,
                     top = part ? hold((canvas.height * part.y) / 10000, canvas.height - 1) : 0,
@@ -3277,7 +3277,7 @@ export class NativePdf {
         this.stopArea?.();
         this.stopDrawing?.();
         const root = this.view.contentEl,
-            document = root.ownerDocument,
+            doc = root.ownerDocument,
             text = kind === 'text',
             action = text ? this.textAction : this.areaAction;
         this.frameKind = kind;
@@ -3319,7 +3319,7 @@ export class NativePdf {
             attr: { role: 'status' }
         });
         // A phone has no Enter key to offer.
-        const touchOnly = document.body.classList.contains('is-mobile');
+        const touchOnly = doc.body.classList.contains('is-mobile');
         const words = hint.createSpan();
         const opening = text
             ? touchOnly
@@ -3365,7 +3365,7 @@ export class NativePdf {
             let scale = NaN;
             try {
                 scale = Number.parseFloat(
-                    document.defaultView?.getComputedStyle(page).getPropertyValue('--scale-factor') || ''
+                    doc.defaultView?.getComputedStyle(page).getPropertyValue('--scale-factor') || ''
                 );
             } catch {
                 scale = NaN;
@@ -3467,9 +3467,9 @@ export class NativePdf {
         const key = (event: KeyboardEvent) => {
             if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !inFront(root)) return;
             const inside =
-                root.contains(document.activeElement) ||
-                document.activeElement === document.body ||
-                !!action?.contains(document.activeElement);
+                root.contains(doc.activeElement) ||
+                doc.activeElement === doc.body ||
+                !!action?.contains(doc.activeElement);
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -3558,10 +3558,10 @@ export class NativePdf {
             action?.classList.remove('is-active');
             action?.setAttribute('aria-pressed', 'false');
             root.removeEventListener('pointerdown', down, true);
-            document.removeEventListener('pointermove', move, true);
-            document.removeEventListener('pointerup', up, true);
-            document.removeEventListener('pointercancel', lost, true);
-            document.removeEventListener('keydown', key, true);
+            doc.removeEventListener('pointermove', move, true);
+            doc.removeEventListener('pointerup', up, true);
+            doc.removeEventListener('pointercancel', lost, true);
+            doc.removeEventListener('keydown', key, true);
             if (this.stopArea === stop) {
                 this.stopArea = null;
                 this.frameKind = null;
@@ -3573,10 +3573,10 @@ export class NativePdf {
         action?.setAttribute('aria-pressed', 'true');
         for (const type of touches) root.addEventListener(type, touch, { passive: true });
         root.addEventListener('pointerdown', down, true);
-        document.addEventListener('pointermove', move, true);
-        document.addEventListener('pointerup', up, true);
-        document.addEventListener('pointercancel', lost, true);
-        document.addEventListener('keydown', key, true);
+        doc.addEventListener('pointermove', move, true);
+        doc.addEventListener('pointerup', up, true);
+        doc.addEventListener('pointercancel', lost, true);
+        doc.addEventListener('keydown', key, true);
         this.stopArea = stop;
     }
     /**

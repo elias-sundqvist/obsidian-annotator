@@ -133,8 +133,8 @@ export class FloatingComposer {
         this.session = model.session;
         this.editor = editor;
         const state = model.state();
-        const document = model.document,
-            root = (this.root = document.body.createDiv({
+        const doc = model.document,
+            root = (this.root = doc.body.createDiv({
                 cls: `annotator-floating-composer${(model.sheet ?? model.mobile) ? ' is-sheet' : ''}`,
                 attr: { role: 'dialog', 'aria-label': model.kind }
             }));
@@ -192,7 +192,7 @@ export class FloatingComposer {
         if (!model.mobile)
             actions.createSpan({
                 cls: 'annotator-editor-hint',
-                text: `${/Mac|iPhone|iPad/.test(document.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
+                text: `${/Mac|iPhone|iPad/.test(doc.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
             });
         root.addEventListener('keydown', this.keys, true);
         const keymap = (
@@ -226,11 +226,11 @@ export class FloatingComposer {
             }
         };
         if (model.paintsPassage)
-            this.marks = document.body.createDiv({ cls: 'annotator-draft-marks', attr: { 'aria-hidden': 'true' } });
+            this.marks = doc.body.createDiv({ cls: 'annotator-draft-marks', attr: { 'aria-hidden': 'true' } });
         this.renderSuggestions();
         this.update();
         this.tick();
-        const view = document.defaultView!;
+        const view = doc.defaultView!;
         view.setTimeout(() => {
             if (!this.closed) this.editor.focus();
         }, 30);
@@ -322,9 +322,9 @@ export class FloatingComposer {
         // its own container for the keyboard (the browser viewport does not change) and may dock an editing toolbar above it.
         let floor = view.innerHeight;
         if (this.model.mobile) {
-            const document = this.model.document,
-                app = document.querySelector('.app-container')?.getBoundingClientRect(),
-                bar = document.querySelector<HTMLElement>('.mobile-toolbar');
+            const doc = this.model.document,
+                app = doc.querySelector('.app-container')?.getBoundingClientRect(),
+                bar = doc.querySelector<HTMLElement>('.mobile-toolbar');
             if (app) floor = app.bottom;
             if (bar && bar.offsetHeight) floor = Math.min(floor, bar.getBoundingClientRect().top);
             const viewport = view.visualViewport;

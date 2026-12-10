@@ -43,20 +43,20 @@ export class SelectionActions {
      * `restyle` hears each change of style at once: the choice is remembered even when nothing is marked with it.
      */
     constructor(
-        private document: Document,
+        private doc: Document,
         private choose: (capture: SourceCapture, action: SelectionAction, ink?: Ink, style?: MarkStyle) => void,
         private inks: () => SelectionInkState = () => ({ ink: DEFAULT_INK }),
         private restyle: (style: MarkStyle) => void = () => {}
     ) {
-        document.addEventListener('pointerdown', this.outside, true);
-        document.addEventListener('keydown', this.key, true);
-        document.addEventListener('scroll', this.scrolled, true);
+        doc.addEventListener('pointerdown', this.outside, true);
+        doc.addEventListener('keydown', this.key, true);
+        doc.addEventListener('scroll', this.scrolled, true);
         // A Canvas pans and zooms with the wheel without scrolling anything: the passage moves from under the bar all the same.
-        document.addEventListener('wheel', this.scrolled, { capture: true, passive: true });
+        doc.addEventListener('wheel', this.scrolled, { capture: true, passive: true });
     }
     show(capture: SourceCapture, source: HTMLElement) {
         this.hide();
-        const selection = this.document.getSelection();
+        const selection = this.doc.getSelection();
         if (!selection?.rangeCount || selection.isCollapsed) return;
         const range = selection.getRangeAt(0);
         if (
@@ -104,7 +104,7 @@ export class SelectionActions {
         this.keys = keys || DEFAULT_SELECTION_KEYS;
         // A live web page draws every mark as a highlight, so its bar offers no other style and makes none.
         this.style = this.offered ? DEFAULT_STYLE : style || DEFAULT_STYLE;
-        const menu = this.document.createElement('div');
+        const menu = this.doc.createElement('div');
         this.menu = menu;
         menu.className = 'annotator-selection-actions';
         menu.setAttribute('role', 'toolbar');
@@ -112,22 +112,22 @@ export class SelectionActions {
         if (!this.offered) {
             // One control for four styles: it shows the style in use, and a press takes the next. The swatches
             // beside it then show as that kind of mark, so it is plain what a press of one will make.
-            const cycle = this.document.createElement('button');
+            const cycle = this.doc.createElement('button');
             cycle.className = 'annotator-selection-style';
             cycle.onpointerdown = event => event.preventDefault();
             cycle.onclick = () => this.cycle();
             menu.appendChild(cycle);
             // Said to a screen reader when the style changes; the button's new name alone is not announced.
-            const said = this.document.createElement('span');
+            const said = this.doc.createElement('span');
             said.className = 'annotator-selection-said';
             said.setAttribute('role', 'status');
             menu.appendChild(said);
         }
-        const swatches = this.document.createElement('div');
+        const swatches = this.doc.createElement('div');
         swatches.className = 'annotator-selection-inks';
         menu.appendChild(swatches);
         for (const ink of INKS) {
-            const button = this.document.createElement('button');
+            const button = this.doc.createElement('button');
             button.className = 'annotator-ink-swatch';
             button.dataset.annotatorInk = ink;
             // The remembered ink is *the* highlight action; the others are one-press alternatives.
@@ -139,18 +139,18 @@ export class SelectionActions {
             swatches.appendChild(button);
         }
         this.showStyle();
-        const note = this.document.createElement('button');
+        const note = this.doc.createElement('button');
         note.className = 'annotator-selection-note';
         note.setAttribute('aria-label', `Annotate selection (${this.keys.note})`);
-        const icon = this.document.createElementNS(SVG, 'svg');
+        const icon = this.doc.createElementNS(SVG, 'svg');
         icon.setAttribute('viewBox', '0 0 24 24');
         icon.setAttribute('aria-hidden', 'true');
         for (const d of NOTE_ICON) {
-            const path = this.document.createElementNS(SVG, 'path');
+            const path = this.doc.createElementNS(SVG, 'path');
             path.setAttribute('d', d);
             icon.appendChild(path);
         }
-        const label = this.document.createElement('span');
+        const label = this.doc.createElement('span');
         label.textContent = 'Note';
         note.append(icon, label);
         note.onpointerdown = event => event.preventDefault();
@@ -158,13 +158,13 @@ export class SelectionActions {
         menu.appendChild(note);
         if (words !== undefined) {
             const text = words.replace(/\s+/g, ' ').trim(),
-                preview = this.document.createElement('span');
+                preview = this.doc.createElement('span');
             preview.className = 'annotator-selection-preview';
             preview.textContent = `“${text.length > 90 ? `${text.slice(0, 89).trimEnd()}…` : text}”`;
             menu.classList.add('is-offer');
             menu.insertBefore(preview, menu.firstChild);
         }
-        this.document.body.appendChild(menu);
+        this.doc.body.appendChild(menu);
         // On a touch screen the bar sits at the bottom, centred under the reader it acts on (not the screen: an iPad's docked sidebar takes part of it).
         const pane = source.getBoundingClientRect();
         menu.style.setProperty('--annotator-source-center', `${Math.round(pane.left + pane.width / 2)}px`);
@@ -173,7 +173,7 @@ export class SelectionActions {
         menu.classList.toggle('is-tight', menu.scrollWidth > menu.clientWidth + 1);
         const above = !below && rect.top > menu.offsetHeight + 14;
         menu.dataset.placement = above ? 'above' : 'below';
-        menu.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - menu.offsetWidth / 2, this.document.documentElement.clientWidth - menu.offsetWidth - 8))}px`;
+        menu.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - menu.offsetWidth / 2, this.doc.documentElement.clientWidth - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, above ? rect.top - menu.offsetHeight - 10 : rect.bottom + 10)}px`;
     }
     /** The bar as its style has it: the style control's icon and name, and what each swatch says it makes. */
@@ -184,7 +184,7 @@ export class SelectionActions {
         const cycle = menu.querySelector<HTMLElement>('.annotator-selection-style');
         if (cycle) {
             cycle.setAttribute('aria-label', `Mark style: ${STYLE_NAMES[this.style]} (${this.keys.style})`);
-            cycle.replaceChildren(styleIcon(this.document, this.style));
+            cycle.replaceChildren(styleIcon(this.doc, this.style));
         }
         menu.querySelectorAll<HTMLElement>('.annotator-ink-swatch').forEach((button, index) => {
             const name = inkLabel(INKS[index], this.labels);
@@ -260,8 +260,8 @@ export class SelectionActions {
             source = this.source;
         if (!this.menu || !source || !target) return;
         if (
-            target === this.document ||
-            target === this.document.documentElement ||
+            target === this.doc ||
+            target === this.doc.documentElement ||
             target.contains(source) ||
             source.contains(target)
         )
@@ -276,9 +276,9 @@ export class SelectionActions {
     };
     dispose() {
         this.hide();
-        this.document.removeEventListener('pointerdown', this.outside, true);
-        this.document.removeEventListener('keydown', this.key, true);
-        this.document.removeEventListener('scroll', this.scrolled, true);
-        this.document.removeEventListener('wheel', this.scrolled, true);
+        this.doc.removeEventListener('pointerdown', this.outside, true);
+        this.doc.removeEventListener('keydown', this.key, true);
+        this.doc.removeEventListener('scroll', this.scrolled, true);
+        this.doc.removeEventListener('wheel', this.scrolled, true);
     }
 }

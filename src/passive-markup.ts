@@ -46,12 +46,12 @@ const mathValues = new Set(
         ' '
     )
 );
-export function foreignElement(source: Element, document: Document, prefix: string): Element | null {
+export function foreignElement(source: Element, doc: Document, prefix: string): Element | null {
     const ns = source.namespaceURI,
         lower = source.localName.toLowerCase();
     const tag = ns === SVG_NS ? svgTags.get(lower) : ns === MATH_NS && mathTags.has(lower) ? lower : null;
     if (!tag) return null;
-    const out = document.createElementNS(ns, tag);
+    const out = doc.createElementNS(ns, tag);
     for (const attr of Array.from(source.attributes)) {
         const name = attr.localName,
             value = attr.value.trim();

@@ -12,12 +12,12 @@ export interface SnapshotArchive {
 export async function makeSnapshot(
     html: string,
     rawUrl: string,
-    document: Document
+    doc: Document
 ): Promise<{ archive: SnapshotArchive; markdown: string }> {
     if (html.length > 4 * 1024 * 1024) throw new Error('Article exceeds the 4 MiB snapshot limit.');
     const url = httpUrl(rawUrl),
-        parsed = inertHtml(html, document),
-        rendered = document.createElement('div');
+        parsed = inertHtml(html, doc),
+        rendered = doc.createElement('div');
     const projection = projectHtml(parsed.body, rendered, {
         selectRoot: parsed.querySelector('article') || parsed.querySelector('main') || parsed.body
     });

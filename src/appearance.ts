@@ -19,27 +19,27 @@ export interface ThemeChooser {
 }
 /** Four page colours as a radio group. Arrow keys move the choice, as in any radio group. */
 export function themeChooser(
-    document: Document,
+    doc: Document,
     current: () => PageTheme,
     choose: (theme: PageTheme) => void
 ): ThemeChooser {
-    const el = document.createElement('div');
+    const el = doc.createElement('div');
     el.className = 'annotator-page-themes';
     el.setAttribute('role', 'radiogroup');
     el.setAttribute('aria-label', 'Page colour');
     const buttons = PAGE_THEMES.map(([theme, label, hint]) => {
-        const button = document.createElement('button');
+        const button = doc.createElement('button');
         button.type = 'button';
         button.className = 'annotator-page-theme';
         button.dataset.pageTheme = theme;
         button.setAttribute('role', 'radio');
         button.setAttribute('aria-label', `${label} page`);
         button.setAttribute('aria-description', hint);
-        const swatch = document.createElement('span');
+        const swatch = doc.createElement('span');
         swatch.className = 'annotator-page-swatch';
         swatch.setAttribute('aria-hidden', 'true');
         swatch.textContent = 'Aa';
-        const name = document.createElement('span');
+        const name = doc.createElement('span');
         name.className = 'annotator-page-theme-name';
         name.textContent = label;
         button.append(swatch, name);
@@ -85,30 +85,30 @@ export function openPageAppearance(
     set: (next: ReaderPreferences) => void,
     closed?: () => void
 ): () => void {
-    const document = anchor.ownerDocument,
-        card = document.createElement('div');
+    const doc = anchor.ownerDocument,
+        card = doc.createElement('div');
     card.className = 'menu annotator-appearance';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'Page appearance');
-    const title = document.createElement('div');
+    const title = doc.createElement('div');
     title.className = 'annotator-appearance-title';
     title.textContent = 'Page colour';
     card.appendChild(title);
     const chooser = themeChooser(
-        document,
+        doc,
         () => preferences().theme,
         theme => set({ ...preferences(), theme })
     );
     card.appendChild(chooser.el);
     // A dark page keeps its pictures as they are, which hides line drawings in black on a clear ground. Turned with the page they show.
-    const row = document.createElement('label');
+    const row = doc.createElement('label');
     row.className = 'annotator-appearance-option';
-    const box = document.createElement('input');
+    const box = doc.createElement('input');
     box.type = 'checkbox';
     box.checked = preferences().darkFigures === true;
-    const words = document.createElement('span');
+    const words = doc.createElement('span');
     words.textContent = 'Darken pictures too';
-    const hint = document.createElement('span');
+    const hint = doc.createElement('span');
     hint.className = 'annotator-appearance-hint';
     hint.id = `annotator-figures-${Math.random().toString(36).slice(2)}`;
     hint.textContent = 'On a dark page: shows line drawings that vanish. Photographs look like negatives.';
@@ -116,11 +116,11 @@ export function openPageAppearance(
     row.append(box, words);
     card.append(row, hint);
     box.onchange = () => set({ ...preferences(), darkFigures: box.checked });
-    document.body.appendChild(card);
+    doc.body.appendChild(card);
     const place = () => {
         const rect = anchor.getBoundingClientRect(),
             width = card.offsetWidth,
-            view = document.documentElement.clientWidth;
+            view = doc.documentElement.clientWidth;
         card.style.top = `${Math.round(rect.bottom + 6)}px`;
         card.style.left = `${Math.round(Math.max(8, Math.min(rect.right - width, view - width - 8)))}px`;
     };
@@ -131,8 +131,8 @@ export function openPageAppearance(
         open = false;
         card.remove();
         anchor.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('pointerdown', outside, true);
-        document.removeEventListener('keydown', key, true);
+        doc.removeEventListener('pointerdown', outside, true);
+        doc.removeEventListener('keydown', key, true);
         closed?.();
     };
     const outside = (event: Event) => {
@@ -141,15 +141,15 @@ export function openPageAppearance(
     };
     // One Escape does one thing, and a dialog over the card keeps its own Escape.
     const key = (event: KeyboardEvent) => {
-        if (event.key === 'Escape' && !event.isComposing && !document.querySelector('.modal-container, .prompt')) {
+        if (event.key === 'Escape' && !event.isComposing && !doc.querySelector('.modal-container, .prompt')) {
             event.preventDefault();
             event.stopImmediatePropagation();
             close();
             anchor.focus();
         }
     };
-    document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', key, true);
+    doc.addEventListener('pointerdown', outside, true);
+    doc.addEventListener('keydown', key, true);
     // Tabbing out of the card puts it away rather than leaving it open behind the focus.
     card.addEventListener('focusout', event => {
         const next = event.relatedTarget as Node | null;

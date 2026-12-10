@@ -137,7 +137,7 @@ export class EpubView extends FileView {
         return counts;
     }
     private openContents(anchor: HTMLElement, book: Publication) {
-        const document = this.contentEl.ownerDocument,
+        const doc = this.contentEl.ownerDocument,
             card = this.contentEl.createDiv({
                 cls: 'annotator-book-contents menu',
                 attr: { role: 'dialog', 'aria-label': 'Contents' }
@@ -187,13 +187,13 @@ export class EpubView extends FileView {
         const close = () => {
             card.remove();
             anchor.setAttribute('aria-expanded', 'false');
-            document.removeEventListener('pointerdown', outside, true);
+            doc.removeEventListener('pointerdown', outside, true);
             this.closeContents = null;
         };
         const outside = (event: Event) => {
             if (!card.contains(event.target as Node) && !anchor.contains(event.target as Node)) close();
         };
-        document.addEventListener('pointerdown', outside, true);
+        doc.addEventListener('pointerdown', outside, true);
         card.onkeydown = event => {
             if (event.isComposing) return;
             if (event.key === 'Escape') {
@@ -206,7 +206,7 @@ export class EpubView extends FileView {
             const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
             if (!step && event.key !== 'Home' && event.key !== 'End') return;
             const buttons = Array.from(card.querySelectorAll<HTMLElement>('.annotator-book-contents-entry')),
-                at = buttons.indexOf(document.activeElement as HTMLElement);
+                at = buttons.indexOf(doc.activeElement as HTMLElement);
             event.preventDefault();
             (event.key === 'Home'
                 ? buttons[0]
@@ -549,14 +549,14 @@ export class EpubView extends FileView {
         };
         // A click outside puts the card away, like any menu.
         this.releasePanel?.();
-        const document = this.contentEl.ownerDocument,
+        const doc = this.contentEl.ownerDocument,
             outside = (event: Event) => {
                 if (!panel.hidden && !panel.contains(event.target as Node) && !toggle.contains(event.target as Node))
                     setOpen(false);
             };
-        document.addEventListener('pointerdown', outside, true);
+        doc.addEventListener('pointerdown', outside, true);
         this.releasePanel = () => {
-            document.removeEventListener('pointerdown', outside, true);
+            doc.removeEventListener('pointerdown', outside, true);
             this.releasePanel = null;
         };
         const page = panel.createDiv({ cls: 'annotator-book-page' });
@@ -673,8 +673,8 @@ export class EpubView extends FileView {
     private searchable(root: Element): { text: string; breaks: Set<number> } {
         const known = this.searchableText.get(root);
         if (known) return known;
-        const document = root.ownerDocument,
-            walker = document.createTreeWalker(root, 4 /* text */),
+        const doc = root.ownerDocument,
+            walker = doc.createTreeWalker(root, 4 /* text */),
             breaks = new Set<number>();
         let text = '',
             last: Element | null = null;
@@ -2182,7 +2182,7 @@ export class EpubView extends FileView {
     startFigure() {
         if (this.stopFigure || !this.book || !this.resolver || !this.file) return;
         const root = this.body,
-            document = root.ownerDocument,
+            doc = root.ownerDocument,
             book = this.book,
             resolver = this.resolver,
             file = this.file.path;
@@ -2295,7 +2295,7 @@ export class EpubView extends FileView {
             this.figureAction?.classList.remove('is-active');
             this.figureAction?.setAttribute('aria-pressed', 'false');
             root.removeEventListener('click', click, true);
-            document.removeEventListener('keydown', key, true);
+            doc.removeEventListener('keydown', key, true);
             if (this.stopFigure === stop) {
                 this.stopFigure = null;
                 this.refreshFigures = null;
@@ -2306,7 +2306,7 @@ export class EpubView extends FileView {
         this.figureAction?.classList.add('is-active');
         this.figureAction?.setAttribute('aria-pressed', 'true');
         root.addEventListener('click', click, true);
-        document.addEventListener('keydown', key, true);
+        doc.addEventListener('keydown', key, true);
         this.stopFigure = stop;
         this.refreshFigures = refresh;
         refresh();

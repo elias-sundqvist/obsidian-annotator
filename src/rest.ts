@@ -7,15 +7,15 @@
  */
 export function showing(element: HTMLElement | null | undefined): boolean {
     if (!element || !element.isConnected) return false;
-    const document = element.ownerDocument,
-        view = document.defaultView;
-    if (document.hidden) return false;
+    const doc = element.ownerDocument,
+        view = doc.defaultView;
+    if (doc.hidden) return false;
     // A tab behind another is taken out of the layout by its leaf.
     for (let node: HTMLElement | null = element; node && view; node = node.parentElement)
         if (view.getComputedStyle(node).display === 'none') return false;
     return true;
 }
 /** Whether the app's window can be seen at all. */
-export function windowShowing(document: Document): boolean {
-    return !document.hidden;
+export function windowShowing(doc: Document): boolean {
+    return !doc.hidden;
 }

@@ -2458,13 +2458,13 @@ export default class AnnotatorPlugin extends Plugin {
      * and a small button brings them back. It ends by itself when the reader goes to something that is not a source.
      */
     toggleReadingFullscreen(on = !this.readingFullscreen) {
-        const document = this.app.workspace.containerEl.ownerDocument,
-            body = document.body;
+        const doc = this.app.workspace.containerEl.ownerDocument,
+            body = doc.body;
         body.classList.toggle('annotator-reading-fullscreen', on);
         this.fullscreenExit?.remove();
         this.fullscreenExit = null;
         if (!on) return;
-        const exit = document.createElement('button');
+        const exit = doc.createElement('button');
         exit.type = 'button';
         exit.className = 'annotator-fullscreen-exit';
         exit.setAttribute('aria-label', 'Leave full screen');
@@ -4430,9 +4430,9 @@ export default class AnnotatorPlugin extends Plugin {
             new Notice(`Every annotation in ${target.basename} is under “${heading}” already.`);
             return 0;
         }
-        const document = this.app.workspace.containerEl.ownerDocument,
-            message = document.createDocumentFragment(),
-            undo = document.createElement('button');
+        const doc = this.app.workspace.containerEl.ownerDocument,
+            message = doc.createDocumentFragment(),
+            undo = doc.createElement('button');
         undo.textContent = 'Undo';
         undo.className = 'annotator-notice-undo';
         message.append(
@@ -5223,9 +5223,9 @@ export default class AnnotatorPlugin extends Plugin {
         note?: TFile,
         heading: string | null = null
     ) {
-        const document = this.app.workspace.containerEl.ownerDocument,
-            message = document.createDocumentFragment();
-        const undo = document.createElement('button');
+        const doc = this.app.workspace.containerEl.ownerDocument,
+            message = doc.createDocumentFragment();
+        const undo = doc.createElement('button');
         undo.textContent = 'Undo';
         undo.className = 'annotator-notice-undo';
         message.append(picture ? 'Area note and its picture deleted.' : 'Annotation deleted.', undo);
@@ -5319,8 +5319,8 @@ export default class AnnotatorPlugin extends Plugin {
      * null everywhere else.
      */
     private async captureElement(element: HTMLElement): Promise<HTMLCanvasElement | null> {
-        const document = element.ownerDocument,
-            view = document.defaultView;
+        const doc = element.ownerDocument,
+            view = doc.defaultView;
         if (!Platform.isDesktopApp || !view || view !== window || !element.isConnected) return null;
         const remote = (
             view as unknown as {
@@ -5343,7 +5343,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (typeof contents?.capturePage !== 'function') return null;
         element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         // A tooltip or menu over the player would be in the picture.
-        for (const stray of Array.from(document.querySelectorAll('body > .tooltip'))) stray.remove();
+        for (const stray of Array.from(doc.querySelectorAll('body > .tooltip'))) stray.remove();
         await new Promise<void>(resolve =>
             view.requestAnimationFrame(() => view.requestAnimationFrame(() => resolve()))
         );
@@ -5366,7 +5366,7 @@ export default class AnnotatorPlugin extends Plugin {
         });
         if (!image || image.isEmpty()) return null;
         const bitmap = await view.createImageBitmap(new Blob([image.toPNG() as BlobPart], { type: 'image/png' }));
-        const canvas = document.createElement('canvas');
+        const canvas = doc.createElement('canvas');
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
@@ -6629,9 +6629,9 @@ export default class AnnotatorPlugin extends Plugin {
             }
             await this.loadNote(key);
             const count = made.length,
-                document = this.app.workspace.containerEl.ownerDocument,
-                message = document.createDocumentFragment(),
-                undo = document.createElement('button'),
+                doc = this.app.workspace.containerEl.ownerDocument,
+                message = doc.createDocumentFragment(),
+                undo = doc.createElement('button'),
                 ids = made;
             undo.textContent = 'Undo';
             undo.className = 'annotator-notice-undo';
@@ -7821,9 +7821,9 @@ export default class AnnotatorPlugin extends Plugin {
             /* A target that cannot be read is no reason to keep quiet about the property. */
         }
         this.hintedTargetKeys.add(note.path);
-        const document = this.app.workspace.containerEl.ownerDocument,
-            message = document.createDocumentFragment(),
-            rename = document.createElement('button');
+        const doc = this.app.workspace.containerEl.ownerDocument,
+            message = doc.createDocumentFragment(),
+            rename = doc.createElement('button');
         rename.textContent = 'Rename the property';
         rename.className = 'annotator-notice-action';
         message.append(

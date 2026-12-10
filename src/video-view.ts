@@ -595,7 +595,7 @@ export class VideoView extends FileView {
                 this.setTranscriptFollowing(false);
         };
         this.releaseTranscriptBar?.();
-        const document = this.contentEl.ownerDocument,
+        const doc = this.contentEl.ownerDocument,
             place = () => {
                 if (current()) this.placeTranscriptBar(annotate);
             };
@@ -607,7 +607,7 @@ export class VideoView extends FileView {
             if (event.key === 'Escape') {
                 event.stopPropagation();
                 this.hideTranscriptBar();
-                document.getSelection()?.removeAllRanges();
+                doc.getSelection()?.removeAllRanges();
             } else if (typing) return;
             else if (pressed(event, this.selectionKeys().mark)) {
                 event.preventDefault();
@@ -619,12 +619,12 @@ export class VideoView extends FileView {
                 void this.annotateTranscript();
             }
         };
-        document.addEventListener('selectionchange', place);
-        document.addEventListener('keydown', key, true);
+        doc.addEventListener('selectionchange', place);
+        doc.addEventListener('keydown', key, true);
         this.transcriptBody.addEventListener('scroll', place, { passive: true });
         this.releaseTranscriptBar = () => {
-            document.removeEventListener('selectionchange', place);
-            document.removeEventListener('keydown', key, true);
+            doc.removeEventListener('selectionchange', place);
+            doc.removeEventListener('keydown', key, true);
             this.hideTranscriptBar();
             this.releaseTranscriptBar = null;
         };
@@ -642,8 +642,8 @@ export class VideoView extends FileView {
     }
     /** The bar by a selection in the transcript: Highlight keeps the words at their time, Note opens a note that quotes them. It goes when the selection does. */
     private placeTranscriptBar(fallback: HTMLElement) {
-        const document = this.contentEl.ownerDocument,
-            selection = document.getSelection();
+        const doc = this.contentEl.ownerDocument,
+            selection = doc.getSelection();
         const selected = this.transcriptData
             ? transcriptSelection(this.transcriptBody, selection, this.transcriptData.cues)
             : null;
@@ -658,15 +658,15 @@ export class VideoView extends FileView {
                 typeof range.getBoundingClientRect === 'function'
                     ? range.getBoundingClientRect()
                     : this.transcriptBody.getBoundingClientRect(),
-            view = document.defaultView!;
+            view = doc.defaultView!;
         let bar = this.transcriptBar;
         if (!bar) {
-            bar = document.createElement('div');
+            bar = doc.createElement('div');
             bar.className = 'annotator-selection-actions annotator-transcript-actions';
             bar.setAttribute('role', 'toolbar');
             bar.setAttribute('aria-label', 'Transcript selection');
             const button = (label: string, hint: string, icon: string, act: () => void) => {
-                const each = document.createElement('button');
+                const each = doc.createElement('button');
                 each.type = 'button';
                 each.className = 'annotator-selection-note';
                 each.setAttribute('aria-label', `${label} (${hint})`);
@@ -693,7 +693,7 @@ export class VideoView extends FileView {
             button('Note', keys.note, 'message-square-plus', () => {
                 void this.annotateTranscript();
             });
-            document.body.appendChild(bar);
+            doc.body.appendChild(bar);
             this.transcriptBar = bar;
         }
         // Above the selection where there is room, under it otherwise, and never off the window.
@@ -763,7 +763,7 @@ export class VideoView extends FileView {
                 if (!found) break;
             }
         }
-        const document = this.contentEl.ownerDocument;
+        const doc = this.contentEl.ownerDocument;
         for (const [index, row] of this.transcriptRows.entries()) {
             const span = row.querySelector<HTMLElement>('[data-transcript-cue]');
             if (!span) continue;
@@ -776,8 +776,8 @@ export class VideoView extends FileView {
             let at = 0;
             for (const mark of wanted) {
                 if (mark.start < at) continue;
-                if (mark.start > at) span.appendChild(document.createTextNode(text.slice(at, mark.start)));
-                const shown = document.createElement('mark');
+                if (mark.start > at) span.appendChild(doc.createTextNode(text.slice(at, mark.start)));
+                const shown = doc.createElement('mark');
                 shown.className = 'annotator-transcript-mark';
                 shown.dataset.videoId = mark.id;
                 shown.textContent = text.slice(mark.start, mark.end);
@@ -785,7 +785,7 @@ export class VideoView extends FileView {
                 span.appendChild(shown);
                 at = mark.end;
             }
-            if (at < text.length || !wanted.length) span.appendChild(document.createTextNode(text.slice(at)));
+            if (at < text.length || !wanted.length) span.appendChild(doc.createTextNode(text.slice(at)));
             if (!wanted.length) delete span.dataset.quotes;
         }
         for (const shown of Array.from(this.transcriptBody.querySelectorAll<HTMLElement>('.annotator-transcript-mark')))
@@ -938,9 +938,9 @@ export class VideoView extends FileView {
                 : (this.playheadAt || 0) > known
                   ? Math.max(known, Math.ceil((this.playheadAt || 0) * 1.25))
                   : known;
-        const document = timeline.ownerDocument,
-            held = timeline.contains(document.activeElement)
-                ? (document.activeElement as HTMLElement).dataset.videoId || null
+        const doc = timeline.ownerDocument,
+            held = timeline.contains(doc.activeElement)
+                ? (doc.activeElement as HTMLElement).dataset.videoId || null
                 : null;
         this.timelineExtent = extent;
         timeline.empty();
@@ -1003,7 +1003,7 @@ export class VideoView extends FileView {
             current = markers.find(marker => marker.dataset.videoId === (held || this.selected)) || markers[0];
         for (const marker of markers) marker.tabIndex = marker === current ? 0 : -1;
         track.onkeydown = event => {
-            const index = markers.indexOf(document.activeElement as HTMLElement);
+            const index = markers.indexOf(doc.activeElement as HTMLElement);
             if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
             const next =
                 event.key === 'ArrowRight'

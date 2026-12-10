@@ -38,15 +38,15 @@ export function chooseFrame(
     done: (area: PageArea | null) => void,
     caution = ''
 ): FrameChoice {
-    const document = surface.ownerDocument,
-        view = document.defaultView;
-    const chooser = document.createElement('div');
+    const doc = surface.ownerDocument,
+        view = doc.defaultView;
+    const chooser = doc.createElement('div');
     chooser.className = 'annotator-frame-chooser';
     chooser.setAttribute('role', 'dialog');
     chooser.setAttribute('aria-label', `Frame at ${clock}`);
-    const stage = document.createElement('div');
+    const stage = doc.createElement('div');
     stage.className = 'annotator-frame-stage';
-    const picture = document.createElement('div');
+    const picture = doc.createElement('div');
     picture.className = 'annotator-frame-still';
     picture.tabIndex = 0;
     picture.setAttribute('role', 'img');
@@ -57,27 +57,27 @@ export function chooseFrame(
     still.classList.add('annotator-frame-picture');
     picture.appendChild(still);
     stage.appendChild(picture);
-    const hint = document.createElement('div');
+    const hint = doc.createElement('div');
     hint.className = 'annotator-area-hint annotator-frame-hint';
     hint.setAttribute('role', 'status');
-    const words = document.createElement('span');
+    const words = doc.createElement('span');
     words.textContent = 'Drag over the part to keep, or keep the whole frame.';
-    const whole = document.createElement('button');
+    const whole = doc.createElement('button');
     whole.type = 'button';
     whole.className = 'mod-cta';
     whole.textContent = 'Whole frame';
-    const cancel = document.createElement('button');
+    const cancel = doc.createElement('button');
     cancel.type = 'button';
     cancel.textContent = 'Cancel';
     // The picture takes the player's place at the player's size; what to do with it is said under it, where it covers nothing.
-    const bar = document.createElement('div');
+    const bar = doc.createElement('div');
     bar.className = 'annotator-frame-bar';
     hint.append(words, whole, cancel);
     chooser.append(stage);
     bar.append(hint);
     // What the reader should know about this picture before keeping it (a paused provider player shows its controls).
     if (caution) {
-        const aside = document.createElement('p');
+        const aside = doc.createElement('p');
         aside.className = 'annotator-frame-caution';
         aside.textContent = caution;
         bar.append(aside);
@@ -134,7 +134,7 @@ export function chooseFrame(
         event.preventDefault();
         event.stopPropagation();
         const [x, y] = at(event),
-            band = document.createElement('div');
+            band = doc.createElement('div');
         band.className = 'annotator-area-band';
         picture.appendChild(band);
         drag = { pointer: event.pointerId ?? 0, x, y, x2: x, y2: y, band };

@@ -93,9 +93,9 @@ export function nextStyle(style: MarkStyle): MarkStyle {
     return MARK_STYLES[(MARK_STYLES.indexOf(style) + 1) % MARK_STYLES.length];
 }
 /** A style's icon as the host draws its own (`svg.svg-icon`, stroked in the text colour), built from the paths above. */
-export function styleIcon(document: Document, style: MarkStyle): SVGSVGElement {
+export function styleIcon(doc: Document, style: MarkStyle): SVGSVGElement {
     const SVG = 'http://www.w3.org/2000/svg',
-        icon = document.createElementNS(SVG, 'svg');
+        icon = doc.createElementNS(SVG, 'svg');
     icon.setAttribute('class', 'svg-icon annotator-style-icon');
     icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('fill', 'none');
@@ -105,7 +105,7 @@ export function styleIcon(document: Document, style: MarkStyle): SVGSVGElement {
     icon.setAttribute('stroke-linejoin', 'round');
     icon.setAttribute('aria-hidden', 'true');
     for (const d of STYLE_ICONS[style]) {
-        const path = document.createElementNS(SVG, 'path');
+        const path = doc.createElementNS(SVG, 'path');
         path.setAttribute('d', d);
         icon.appendChild(path);
     }

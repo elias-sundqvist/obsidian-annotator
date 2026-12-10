@@ -13,29 +13,29 @@ export interface AnnotationRange {
 }
 const active = new WeakMap<Document, () => void>();
 let nextDialog = 0;
-export function dismissAnnotationChoices(document: Document) {
-    active.get(document)?.();
+export function dismissAnnotationChoices(doc: Document) {
+    active.get(doc)?.();
 }
-export function chooseAnnotation(document: Document, choices: AnnotationChoice[], open: (id: string) => void) {
-    dismissAnnotationChoices(document);
+export function chooseAnnotation(doc: Document, choices: AnnotationChoice[], open: (id: string) => void) {
+    dismissAnnotationChoices(doc);
     const unique = [...new Map(choices.map(choice => [choice.id, choice])).values()];
     if (unique.length <= 1) {
         if (unique[0]) open(unique[0].id);
         return () => {};
     }
-    const previous = document.activeElement as HTMLElement | null,
-        overlay = document.createElement('div');
+    const previous = doc.activeElement as HTMLElement | null,
+        overlay = doc.createElement('div');
     overlay.className = 'annotator-choice-backdrop';
-    const dialog = document.createElement('div');
+    const dialog = doc.createElement('div');
     dialog.className = 'annotator-choice-dialog';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
-    const title = document.createElement('h3');
+    const title = doc.createElement('h3');
     title.id = `annotator-choices-${++nextDialog}`;
     title.textContent = 'Choose annotation';
     dialog.setAttribute('aria-labelledby', title.id);
     dialog.append(title);
-    const list = document.createElement('div');
+    const list = doc.createElement('div');
     list.className = 'annotator-choice-list';
     dialog.append(list);
     let closed = false;
@@ -43,14 +43,14 @@ export function chooseAnnotation(document: Document, choices: AnnotationChoice[]
         if (closed) return;
         closed = true;
         overlay.remove();
-        document.removeEventListener('keydown', key, true);
-        if (active.get(document) === dispose) active.delete(document);
+        doc.removeEventListener('keydown', key, true);
+        if (active.get(doc) === dispose) active.delete(doc);
         if (restore && previous?.isConnected) previous.focus();
     };
     const dispose = () => close();
     const buttons: HTMLButtonElement[] = [];
     for (const [index, choice] of unique.entries()) {
-        const button = document.createElement('button');
+        const button = doc.createElement('button');
         button.textContent = `${index + 1}. ${choice.label || 'Highlight'}`;
         button.onclick = () => {
             if (closed || !overlay.isConnected) return;
@@ -60,7 +60,7 @@ export function chooseAnnotation(document: Document, choices: AnnotationChoice[]
         list.append(button);
         buttons.push(button);
     }
-    const cancel = document.createElement('button');
+    const cancel = doc.createElement('button');
     cancel.textContent = 'Cancel';
     cancel.onclick = dispose;
     dialog.append(cancel);
@@ -84,7 +84,7 @@ export function chooseAnnotation(document: Document, choices: AnnotationChoice[]
         if (!['Tab', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
         event.preventDefault();
         event.stopPropagation();
-        const index = buttons.indexOf(document.activeElement as HTMLButtonElement),
+        const index = buttons.indexOf(doc.activeElement as HTMLButtonElement),
             delta = event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey) ? -1 : 1;
         buttons[(index + delta + buttons.length) % buttons.length].focus();
     };
@@ -92,14 +92,14 @@ export function chooseAnnotation(document: Document, choices: AnnotationChoice[]
         if (event.target === overlay) close();
     };
     overlay.append(dialog);
-    document.body.append(overlay);
-    document.addEventListener('keydown', key, true);
-    active.set(document, dispose);
+    doc.body.append(overlay);
+    doc.addEventListener('keydown', key, true);
+    active.set(doc, dispose);
     buttons[0].focus();
     return dispose;
 }
 export function openAnnotationAtPoint(
-    document: Document,
+    doc: Document,
     point: ActivationPoint | undefined,
     ranges: AnnotationRange[],
     fallback: string,
@@ -114,7 +114,7 @@ export function openAnnotationAtPoint(
         : [];
     const candidates = hits.length ? hits : ranges.filter(item => item.id === fallback);
     return chooseAnnotation(
-        document,
+        doc,
         candidates.map(item => ({
             id: item.id,
             label: item.label || item.range.toString().replace(/\s+/g, ' ').slice(0, 180)
