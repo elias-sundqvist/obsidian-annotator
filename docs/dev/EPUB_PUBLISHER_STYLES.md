@@ -45,7 +45,7 @@ applications, 12 font definitions, and 24,000,000 bytes per font and in
 accumulated font resources per mounted chapter (updated in 0.0.127). Cap-related omissions are visible. These bounds need representative corpus
 measurements before release. The parser uses documented lightweight CSSTree
 entry points; its full validation dictionary is excluded from the release bundle.
-The MIT notice ships as `CSS_TREE_LICENSE.txt`.
+The MIT notice is at the end of `main.js`, with the other bundled licences.
 
 ## Validation
 

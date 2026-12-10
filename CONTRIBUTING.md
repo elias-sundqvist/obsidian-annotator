@@ -100,5 +100,6 @@ Some checks are made by hand and are not part of `npm test`:
 The version is written in `manifest.json`, `package.json`, `versions.json`
 and `manifest-beta.json`; the build refuses them out of step. Pushing a tag
 equal to that version runs the proofs and tests, builds, and publishes a
-release with `main.js`, `manifest.json`, `styles.css` and the licences of the
-bundled code.
+release with `main.js`, `manifest.json` and `styles.css`, with a build
+provenance attestation for `main.js` and `styles.css`. The licences of the
+bundled code are at the end of `main.js`.

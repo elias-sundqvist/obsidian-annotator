@@ -135,7 +135,17 @@ const logicPlugin = { name: 'logic-worker-source', setup(build) {
     // be started, and turned back into text (its own source) for a worker. No code is ever made from a string.
     build.onLoad({ filter: /.*/, namespace: 'logic-worker-source' }, () => ({ contents: `export default function logicWorker(self) {\n${workerSource}\n}`, loader: 'js' }));
 } };
-await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: true,
+// The licences of the code bundled into main.js travel inside it, at its end, so a release is only the three files
+// Obsidian installs. (A licence comment of a bundled package itself is kept there too, as esbuild does by default.)
+const bundledLicences = [
+    ['css-tree', 'node_modules/css-tree/LICENSE'],
+    ['mdn-data', 'node_modules/mdn-data/LICENSE'],
+    ['tesseract-wasm', 'node_modules/tesseract-wasm/LICENSE.md'],
+    ['entities', `${SRC}/compat/ENTITIES_LICENSE.txt`]
+];
+const licenceFooter = '/*! Annotator is licensed under the GNU AGPLv3. It bundles the following, each under its own licence.\n' +
+    (await Promise.all(bundledLicences.map(async ([name, file]) => `\n--- ${name} ---\n\n${(await readFile(file, 'utf8')).replaceAll('*/', '* /').trim()}\n`))).join('') + '*/';
+await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: true, footer: { js: licenceFooter },
     format: 'cjs', platform: 'browser', target: 'es2022', external: ['obsidian', '@codemirror/state', '@codemirror/view', 'fs', 'child_process'], nodePaths: [path.resolve('node_modules')],
     plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource], minify: true, metafile: true }).then(async result => {
     const forbidden = Object.keys(result.metafile.inputs).filter(file => /^test\//.test(file));
@@ -196,8 +206,3 @@ for (const [name, file] of [
 }
 for (const file of ['manifest.json', 'styles.css']) await copyFile(file, `dist/${file}`);
 
-await copyFile(`${SRC}/compat/ENTITIES_LICENSE.txt`, 'dist/ENTITIES_LICENSE.txt');
-await copyFile('node_modules/css-tree/LICENSE', 'dist/CSS_TREE_LICENSE.txt');
-await copyFile('node_modules/tesseract-wasm/LICENSE.md', 'dist/TESSERACT_WASM_LICENSE.txt');
-
-await copyFile('node_modules/mdn-data/LICENSE', 'dist/MDN_DATA_LICENSE.txt');

@@ -1443,7 +1443,7 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 Annotator is licensed under the GNU AGPLv3: see [LICENSE.TXT](LICENSE.TXT).
-The licences of the code it bundles are attached to each release.
+The licences of the code it bundles are at the end of `main.js`.
 
 ## Support
 

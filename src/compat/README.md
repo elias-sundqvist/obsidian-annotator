@@ -12,4 +12,5 @@ client's own code is used only by tests, as frozen copies under
 `test/compat/`, with its licence beside them.
 
 `ENTITIES_LICENSE.txt` is the licence of the `entities` package, which the
-plugin bundles; it is copied into the release.
+plugin bundles; the build puts it, with the other bundled licences, at the end
+of `main.js`.

@@ -1,8 +1,9 @@
 name: Release
 
 # A pushed tag builds the plugin and publishes a release with the three files
-# Obsidian installs (main.js, manifest.json, styles.css), the licences of what
-# is bundled, and a zip of them all. The tag must be the manifest's version.
+# Obsidian installs (main.js, manifest.json, styles.css), with an attestation
+# of where main.js and styles.css were built. The licences of what is bundled
+# are at the end of main.js. The tag must be the manifest's version.
 # Only version tags (0.3.2) run it: a release of other files, such as the
 # recogniser's under `recognition-1`, is not a version of the plugin.
 on:
@@ -13,6 +14,9 @@ on:
 
 permissions:
   contents: write
+  # For the build provenance attestation.
+  id-token: write
+  attestations: write
 
 env:
   PLUGIN_ID: obsidian-annotator
@@ -65,11 +69,14 @@ jobs:
         run: npm test
 
       - name: Build the release
-        run: |
-          npm run build:release
-          mkdir "$PLUGIN_ID"
-          cp dist/* "$PLUGIN_ID"/
-          zip -r "$PLUGIN_ID-$GITHUB_REF_NAME.zip" "$PLUGIN_ID"
+        run: npm run build:release
+
+      - name: Attest where main.js and styles.css were built
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/main.js
+            dist/styles.css
 
       - name: Publish the release
         env:
@@ -77,5 +84,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --verify-tag \
             --notes "What changed is in CHANGELOG.md." \
-            dist/main.js dist/manifest.json dist/styles.css dist/*_LICENSE.txt \
-            "$PLUGIN_ID-$GITHUB_REF_NAME.zip"
+            dist/main.js dist/manifest.json dist/styles.css
