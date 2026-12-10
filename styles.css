@@ -617,7 +617,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 @keyframes annotator-rise { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .annotator-editor-card.is-card, .annotator-editor-card.is-reply { margin: 8px 0 4px; }
 .annotator-editor-card:focus-within { border-color: var(--background-modifier-border-focus, var(--interactive-accent)); }
-.annotator-editor-head { display: flex; flex-wrap: wrap; row-gap: 8px; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; margin-bottom: 8px; }
+.annotator-editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; margin-bottom: 8px; }
 /* Where the colours do not fit beside the label (a phone's drawer), they go to their own row rather than past the card's edge. */
 .annotator-editor-inks { flex-wrap: wrap; }
 .annotator-editor-kind { white-space: nowrap; color: var(--annotator-label-color); font-size: var(--annotator-label-size); font-weight: var(--font-semibold); letter-spacing: .07em; text-transform: uppercase; }
@@ -661,7 +661,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-rich-editor .markdown-source-view.mod-cm6 { height: auto; font-size: var(--font-ui-small); line-height: var(--line-height-normal, 1.5); --file-margins: 0; --file-line-width: 100%; --line-width: 100%; }
 .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-editor { height: auto; background: transparent; }
 .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-scroller { padding: 0; max-height: 420px; overflow: auto; font-family: var(--font-interface); }
-.annotator-rich-editor .markdown-source-view.mod-cm6 .cm-sizer { margin: 0; max-width: none; min-height: 0 !important; padding: 0; }
+.annotator-rich-editor .markdown-source-view.mod-cm6 .cm-sizer { margin: 0; max-width: none; min-height: 0; padding: 0; }
 .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-contentContainer { max-width: none; }
 .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-content { padding: 0; min-height: 3.2em; }
 .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-content > .cm-line { padding-inline: 0; }
@@ -1012,7 +1012,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 
 /* Phone: a sheet at the bottom of the screen, above the keyboard, with the passage quoted on top. */
 .annotator-floating-composer.is-sheet {
-    left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto !important; max-height: 62vh; padding: 14px 16px calc(12px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
+    left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 62vh; padding: 14px 16px calc(12px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)));
     border-width: 1px 0 0; border-radius: var(--radius-xl, 16px) var(--radius-xl, 16px) 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
     animation: annotator-sheet .2s var(--annotator-ease) both; --annotator-swatch-size: 28px;
 }
@@ -1028,7 +1028,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 }
 .annotator-floating-composer.is-sheet .annotator-rich-editor, .annotator-floating-composer.is-sheet .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-content { min-height: 4.5em; }
 .annotator-floating-composer.is-sheet .annotator-native-actions > button { height: var(--input-height, 44px); padding: 0 18px; }
-@media (prefers-reduced-motion: reduce) { .annotator-floating-composer, .annotator-floating-composer.is-sheet { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .annotator-floating-composer, .annotator-floating-composer.is-sheet { animation: none; } }
 
 .annotator-floating-composer.is-sheet.is-tight { padding-top: 10px; }
 .annotator-floating-composer.is-sheet.is-tight .annotator-tag-suggestions { display: none; }
@@ -1287,7 +1287,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 /* Arriving at a region: its frame rings once; the figure inside is never painted over. */
 .annotator-native-areas .annotator-native-mark.annotator-area-mark.is-flash { animation: annotator-area-flash 1.1s var(--annotator-ease, ease) 1 both; }
 @keyframes annotator-area-flash { 0% { box-shadow: 0 0 0 0 rgba(var(--annotator-ink), .75); } 100% { box-shadow: 0 0 0 16px rgba(var(--annotator-ink), 0); } }
-@media (prefers-reduced-motion: reduce) { .annotator-native-areas .annotator-native-mark.annotator-area-mark.is-flash { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .annotator-native-areas .annotator-native-mark.annotator-area-mark.is-flash { animation: none; } }
 
 /* ── After critique ───────────────────────────────────────────────────────── */
 /* Book bar: the chapter is a dropdown and looks like one (the host's chevron), but without a field around it. */
@@ -1661,7 +1661,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-transcript-actions button.annotator-selection-note { display: inline-flex; align-items: center; gap: 6px; }
 .annotator-transcript-actions .annotator-video-action-icon { display: inline-flex; }
 .annotator-transcript-actions .annotator-video-action-icon svg { width: 15px; height: 15px; }
-.annotator-transcript-annotate[hidden] { display: none !important; }
+.annotator-transcript-annotate[hidden] { display: none; }
 .annotator-transcript-passage mark.annotator-transcript-mark { padding: .08em 0; border-radius: 2px; background: color-mix(in srgb, rgb(var(--annotator-yellow)) 34%, transparent); color: inherit; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background var(--annotator-duration, 120ms) var(--annotator-ease, ease); }
 .annotator-transcript-passage mark.annotator-transcript-mark:hover, .annotator-transcript-passage mark.annotator-transcript-mark.is-selected { background: color-mix(in srgb, rgb(var(--annotator-yellow)) 58%, transparent); }
 /* Transcript options: one quiet menu. Closed it is a word at the row's end; open it is a card that holds everything about where the transcript comes from. */
@@ -1707,7 +1707,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 /* Paged books are turned by hand, a page at a time: the reader does not drift sideways under a finger. */
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-book-viewport { touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
 /* A page's margins are part of the page: every page is a reader's width, and its words keep clear of both sides. (Margins on the reader itself would push every page but the first out of line.) */
-.annotator-epub-reader[data-reading-mode="pagination"]:not([data-page-layout="fixed"]) .annotator-book-viewport { padding-inline: 0 !important; }
+.annotator-epub-reader[data-reading-mode="pagination"]:not([data-page-layout="fixed"]) .annotator-book-viewport { padding-inline: 0; }
 .annotator-epub-reader[data-reading-mode="pagination"]:not([data-page-layout="fixed"]) .annotator-epub-chapter:not(.annotator-fixed-page) { padding-inline: var(--size-4-8, 32px); box-sizing: border-box; }
 .is-phone .annotator-epub-reader[data-reading-mode="pagination"]:not([data-page-layout="fixed"]) .annotator-epub-chapter:not(.annotator-fixed-page) { padding-inline: var(--size-4-4, 16px); }
 
