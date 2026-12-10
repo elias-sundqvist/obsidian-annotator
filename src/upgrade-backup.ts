@@ -11,8 +11,14 @@ export interface UpgradeBackup {
 export function upgradePaths(configDir: string, pluginDir = `${configDir}/plugins/obsidian-annotator`) {
     return [`${pluginDir}/data.json`, `${configDir}/workspace.json`, `${configDir}/workspace-mobile.json`];
 }
+/** A backup as it is read back from its file, before it is checked. */
+interface StoredBackup {
+    version?: unknown;
+    plugin?: unknown;
+    files?: Record<string, unknown>;
+}
 export function parseUpgradeBackup(raw: string, configDir: string, pluginDir?: string): UpgradeBackup {
-    const value = JSON.parse(raw),
+    const value = JSON.parse(raw) as StoredBackup | null,
         paths = upgradePaths(configDir, pluginDir);
     if (
         value?.version !== 1 ||
@@ -22,11 +28,11 @@ export function parseUpgradeBackup(raw: string, configDir: string, pluginDir?: s
         Array.isArray(value.files) ||
         Object.keys(value.files).length !== paths.length ||
         paths.some(
-            path => !(path in value.files) || (value.files[path] !== null && typeof value.files[path] !== 'string')
+            path => !(path in value.files!) || (value.files![path] !== null && typeof value.files![path] !== 'string')
         )
     )
         throw new Error('Invalid native upgrade backup. Original state was not overwritten.');
-    return value;
+    return value as UpgradeBackup;
 }
 /** Single-file checkpoint is verified before any native settings/view migration.
  * An interrupted write is refused on restart, never replaced with migrated data. */

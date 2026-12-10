@@ -15,6 +15,21 @@ export interface VideoPlayback {
         seconds: number
     ): string | null;
 }
+// What the player's frame posts, read as JSON. These say only where a value is looked for: every value found there is
+// unknown until its type has been tested.
+interface PlayerMessage {
+    id?: unknown;
+    channel?: unknown;
+    event?: unknown;
+    info?: unknown;
+}
+/** The player's state, in the info of a delivery message. */
+interface PlayerInfo {
+    videoData?: { video_id?: unknown; isLive?: unknown };
+    playerState?: unknown;
+    currentTime?: unknown;
+    duration?: unknown;
+}
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 /** Browser-native playback lives in the source pane. Remote providers remain in
  * cross-origin sandboxed frames; no provider script runs in Obsidian's DOM. */
@@ -160,7 +175,6 @@ export class BrowserVideo implements VideoPlayback {
         return new Promise((resolve, reject) => {
             const video = this.element;
             // Set after the handlers that clear it are made.
-            // eslint-disable-next-line prefer-const
             let timer: number;
             const finish = (error?: Error) => {
                 window.clearTimeout(timer);
@@ -206,7 +220,6 @@ export class BrowserVideo implements VideoPlayback {
         if (Math.abs(this.element.currentTime - seconds) < 0.05) return this.element.currentTime;
         return new Promise((resolve, reject) => {
             // Set after the handlers that clear it are made.
-            // eslint-disable-next-line prefer-const
             let timer: number;
             const finish = (error?: Error) => {
                 window.clearTimeout(timer);
@@ -428,10 +441,9 @@ export class EmbeddedYouTube implements VideoPlayback {
         )
             return;
         // A message from the player's frame: nothing in it is trusted, and each field is checked where it is read.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let data: any;
+        let data: PlayerMessage | null;
         try {
-            data = JSON.parse(event.data);
+            data = JSON.parse(event.data) as PlayerMessage | null;
         } catch {
             return;
         }
@@ -441,7 +453,7 @@ export class EmbeddedYouTube implements VideoPlayback {
                 this.unavailable();
                 return;
             }
-            this.error = youtubeError(data.info);
+            this.error = youtubeError(data.info as number);
             this.cancel(new Error(this.error));
             this.cancelControl(new Error(this.error));
             this.report(this.error);
@@ -462,8 +474,12 @@ export class EmbeddedYouTube implements VideoPlayback {
             return;
         }
         if (data.event === 'onStateChange') this.observeState(data.info);
-        if (['initialDelivery', 'infoDelivery'].includes(data.event) && data.info && typeof data.info === 'object') {
-            const info = data.info;
+        if (
+            ['initialDelivery', 'infoDelivery'].includes(data.event as string) &&
+            data.info &&
+            typeof data.info === 'object'
+        ) {
+            const info = data.info as PlayerInfo;
             if (info.videoData && typeof info.videoData.video_id === 'string') {
                 if (info.videoData.video_id !== this.video) {
                     this.error = 'The player navigated to another video. Reopen this annotation note.';

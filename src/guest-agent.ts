@@ -1,22 +1,72 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- This function runs inside a web page, on that page's own
-   objects and on selectors that crossed from the host as JSON; the host checks everything it reports back. */
-// Executed ONLY inside Obsidian's existing isolated Web viewer guest. Keep this
-// function self-contained: never pass comments, tags, vault paths or host APIs.
-export function guestAgent(command: {
+/** A selector as the host keeps it (the Web Annotation selectors the host's codec reads and writes). */
+interface GuestSelector {
+    type: string;
+    exact?: string;
+    prefix?: string;
+    suffix?: string;
+    start?: number;
+    end?: number;
+    startContainer?: string;
+    startOffset?: number;
+    endContainer?: string;
+    endOffset?: number;
+}
+interface GuestRow {
+    id: string;
+    selectors: GuestSelector[];
+    color?: string;
+    figure?: { path: string; src: string };
+}
+interface GuestCommand {
     owner: string;
     type: string;
-    annotations?: { id: string; selectors: any[]; figure?: { path: string; src: string } }[];
+    annotations?: GuestRow[];
     visible?: boolean;
     /** Picture mode: the reader is choosing a picture of the page to keep with a note. */ figures?: boolean;
     /** The last picture offer the host has taken. */ figureSeen?: number;
     intentVersion?: number;
     menu?: boolean;
     /** An annotation to bring into view once its highlight is restored. */ reveal?: string;
-}) {
-    const global = window as any,
+}
+/** A passage the reader selected, as it is reported to the host. */
+interface GuestSelection {
+    exact: string;
+    revision: string;
+    source: string;
+    selectors: GuestSelector[];
+}
+/** What a page body replaced in place hands on to the agent for the new body. */
+interface GuestCheckpoint {
+    rows: GuestRow[];
+    visible: boolean;
+    epoch: number;
+    intentVersion: number;
+    clickVersion: number;
+    figureVersion: number;
+    figureLeft: number;
+}
+/** The agent this function leaves on the page's window between calls. One left by another plugin build can lack the
+ * checkpoint. */
+interface GuestAgentState {
+    owner: string;
+    root: HTMLElement | null;
+    checkpoint?: () => GuestCheckpoint;
+    destroy(): void;
+    run(action: GuestCommand): unknown;
+}
+/** The page's window as this function uses it: highlights are missing where the Web viewer does not support them. */
+interface GuestWindow {
+    __obsidianAnnotatorRangeAgentV1?: GuestAgentState;
+    CSS?: { highlights?: HighlightRegistry };
+    Highlight?: new (...ranges: AbstractRange[]) => Highlight;
+}
+// Executed ONLY inside Obsidian's existing isolated Web viewer guest. Keep this
+// function self-contained: never pass comments, tags, vault paths or host APIs.
+export function guestAgent(command: GuestCommand) {
+    const global = window as unknown as GuestWindow,
         key = '__obsidianAnnotatorRangeAgentV1';
-    let existing = global[key],
-        checkpoint: any = null;
+    let existing: GuestAgentState | null | undefined = global[key],
+        checkpoint: GuestCheckpoint | null | undefined = null;
     if (command.type === 'dispose') {
         if (existing?.owner === command.owner) {
             existing.destroy();
@@ -38,11 +88,10 @@ export function guestAgent(command: {
         const owner = command.owner,
             root = document.body;
         if (!root) return { owner, error: 'Page body is not ready.' };
-        let selection: any = null,
+        let selection: GuestSelection | null = null,
             selectionError: string | null = null,
-            rows: { id: string; selectors: any[]; color?: string; figure?: { path: string; src: string } }[] =
-                checkpoint?.rows || [],
-            statuses: Record<string, string> = Object.create(null),
+            rows: GuestRow[] = checkpoint?.rows || [],
+            statuses = Object.create(null) as Record<string, string>,
             style: CSSStyleSheet | null = null,
             ranges: { id: string; range: Range }[] = [];
         const highlightName = 'obsidian-annotator-' + owner.replace(/[^a-zA-Z0-9-]/g, '');
@@ -50,7 +99,7 @@ export function guestAgent(command: {
             menu: HTMLElement | null = null,
             intent: { action: 'annotate' | 'highlight'; version: number } | null = null,
             intentVersion = checkpoint?.intentVersion || 0;
-        let intentSelection: any = null;
+        let intentSelection: GuestSelection | null = null;
         const quiet = command.menu === false;
         let frame = 0,
             epoch = checkpoint ? checkpoint.epoch + 1 : 0,
@@ -199,13 +248,13 @@ export function guestAgent(command: {
         };
         const normalizeText = (text: string) =>
             text.normalize('NFKC').replace(/[\s\u00ad\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
-        const resolve = (selectors: any[]) => {
+        const resolve = (selectors: GuestSelector[]) => {
             const data = index(),
                 quote = selectors.find(s => s.type === 'TextQuoteSelector'),
                 position = selectors.find(s => s.type === 'TextPositionSelector');
             if (!quote || typeof quote.exact !== 'string' || !quote.exact) throw Error('No supported quote');
             const valid = (start: number, end: number) =>
-                normalizeText(data.text.slice(start, end)) === normalizeText(quote.exact) &&
+                normalizeText(data.text.slice(start, end)) === normalizeText(quote.exact!) &&
                 (!quote.prefix || normalizeText(data.text.slice(0, start)).endsWith(normalizeText(quote.prefix))) &&
                 (!quote.suffix || normalizeText(data.text.slice(end)).startsWith(normalizeText(quote.suffix)));
             let start = -1,
@@ -213,10 +262,10 @@ export function guestAgent(command: {
             if (
                 Number.isSafeInteger(position?.start) &&
                 Number.isSafeInteger(position?.end) &&
-                valid(position.start, position.end)
+                valid(position!.start!, position!.end!)
             ) {
-                start = position.start;
-                end = position.end;
+                start = position!.start!;
+                end = position!.end!;
             } else {
                 let normalized = '',
                     offset = 0;
@@ -369,7 +418,7 @@ export function guestAgent(command: {
         };
         const paint = () => {
             frame = 0;
-            statuses = Object.create(null);
+            statuses = Object.create(null) as Record<string, string>;
             ranges = [];
             framed = [];
             const inkOf = (row: { color?: string }) =>
@@ -412,7 +461,7 @@ export function guestAgent(command: {
                 return;
             }
             // Inks arrive as "r, g, b" from the host's theme; anything else paints in the default ink.
-            const inked: Record<string, Range[]> = Object.create(null),
+            const inked = Object.create(null) as Record<string, Range[]>,
                 plain: Range[] = [];
             for (const row of rows)
                 if (!row.figure)
@@ -440,7 +489,7 @@ export function guestAgent(command: {
             registry.set(highlightName, new global.Highlight(...(visible ? plain : [])));
             for (const name of inkNames) if (!names.includes(name)) registry.delete(name);
             colors.forEach((color, index) =>
-                registry.set(names[index], new global.Highlight(...(visible ? inked[color] : [])))
+                registry.set(names[index], new global.Highlight!(...(visible ? inked[color] : [])))
             );
             inkNames = names;
         };
@@ -588,7 +637,8 @@ export function guestAgent(command: {
             if (
                 !menu ||
                 event.isComposing ||
-                event.keyCode === 229 ||
+                // An input method's keystroke, which some browsers mark only with this code.
+                (event as { keyCode?: number }).keyCode === 229 ||
                 event.ctrlKey ||
                 event.metaKey ||
                 event.altKey ||
@@ -654,7 +704,7 @@ export function guestAgent(command: {
                 if (style) document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);
                 ranges = [];
             },
-            run(action: typeof command) {
+            run(action: GuestCommand) {
                 if (action.type === 'paint') {
                     visible = action.visible !== false;
                     rows = (action.annotations || []).slice(0, 2000);
@@ -737,5 +787,5 @@ export function guestAgent(command: {
         };
         if (checkpoint) schedule();
     }
-    return global[key].run(command);
+    return global[key]!.run(command);
 }

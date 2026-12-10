@@ -4,11 +4,12 @@ interface State {
     state?: Record<string, unknown>;
     [key: string]: unknown;
 }
+// Written as function properties: the wrappers below take the original off its object and always call it on that object.
 interface Leaf {
-    setViewState(state: State, ...rest: unknown[]): Promise<unknown>;
+    setViewState: (state: State, ...rest: unknown[]) => Promise<unknown>;
 }
 interface StatefulView {
-    getState(): Record<string, unknown>;
+    getState: () => Record<string, unknown>;
 }
 const field = 'annotatorCollection';
 function hint(value: unknown): CollectionContext | null {

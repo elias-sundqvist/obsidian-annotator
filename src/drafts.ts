@@ -26,8 +26,7 @@ export interface DraftSession {
     };
 }
 // A saved draft read back from the settings file: its fields are checked one by one below.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const object = (value: unknown): value is Record<string, any> =>
+const object = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === 'object' && !Array.isArray(value);
 const annotation = (value: unknown): value is Annotation =>
     object(value) &&
@@ -77,7 +76,7 @@ export function parseDrafts(value: unknown): { sessions: DraftSession[]; rejecte
         const contexts = [entry.editing, entry.selection, entry.draft].filter(Boolean);
         if (
             contexts.length !== 1 ||
-            contexts[0].file !== entry.file ||
+            (contexts[0] as { file?: unknown }).file !== entry.file ||
             (entry.editing && (!object(entry.editing) || !annotation(entry.editing.annotation))) ||
             (entry.selection &&
                 (!object(entry.selection) ||
@@ -94,7 +93,8 @@ export function parseDrafts(value: unknown): { sessions: DraftSession[]; rejecte
             continue;
         }
         seen.add(entry.id);
-        sessions.push(clone(entry) as DraftSession);
+        // Each of a session's fields has been checked above.
+        sessions.push(clone(entry) as unknown as DraftSession);
     }
     return { sessions, rejected };
 }

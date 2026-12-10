@@ -47,7 +47,7 @@ function base64(bytes: Uint8Array): string {
  * are no part of either: both are refused.
  */
 export function basicAuthorization(user: string, password: string): string {
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- Control characters are what this pattern is there to find.
     if (user.includes(':') || /[\x00-\x1f\x7f]/.test(user + password))
         throw new Error('A user name may not contain ":", and neither may contain control characters.');
     return `Basic ${base64(new TextEncoder().encode(`${user}:${password}`))}`;

@@ -1,7 +1,6 @@
 /** Intercept only recognized annotation links; preserve Obsidian's normal routing. */
-// Any function's arguments, as a bound on a type: `unknown[]` would refuse the host's own signature.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function installAnnotationLinks<T extends { openLinkText: (...args: any[]) => Promise<void> }>(
+// `never[]` is a bound any function's arguments meet: `unknown[]` would refuse the host's own signature.
+export function installAnnotationLinks<T extends { openLinkText: (...args: never[]) => Promise<void> }>(
     workspace: T,
     route: (...args: Parameters<T['openLinkText']>) => Promise<boolean>
 ) {

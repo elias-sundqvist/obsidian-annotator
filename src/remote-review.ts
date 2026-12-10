@@ -14,14 +14,31 @@ export interface RevisionReview {
     fingerprint?: string;
     checks: RevisionCheck[];
 }
+/** The parts of pdf.js a review uses. pdf.js comes from the host without types; whether it is there at all is checked. */
+interface ReviewPdfJs {
+    getDocument(source: {
+        data: Uint8Array;
+        isEvalSupported: boolean;
+        enableXfa: boolean;
+        disableAutoFetch: boolean;
+        disableStream: boolean;
+    }): { promise: Promise<ReviewPdf>; destroy(): Promise<void> };
+}
+interface ReviewPdf {
+    numPages: number;
+    getPage(number: number): Promise<{
+        getTextContent(): Promise<{ items: { str?: string }[] }>;
+        cleanup?(): void;
+    }>;
+    fingerprints?: (string | null)[];
+    fingerprint?: string;
+}
 export async function reviewRemote(
     bytes: ArrayBuffer,
     kind: RemoteKind,
     records: Annotation[],
     document: Document,
-    // pdf.js as the host loads it; it comes without types.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pdfLoader: () => Promise<any>,
+    pdfLoader: () => Promise<ReviewPdfJs | null | undefined>,
     current = () => true
 ): Promise<RevisionReview> {
     validateRemote(bytes, kind);

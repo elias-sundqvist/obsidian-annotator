@@ -33,6 +33,11 @@ import { bounded, pictureMime, type Chapter, type Publication } from './epub-boo
 import { passiveSvgImage } from './dom-source';
 import { digest } from './source';
 import { gatherChapters } from '../proofs/chapters.mjs';
+/** `gatherChapters` of the proofs (proofs/chapters.mjs): a row of pieces gathered into chapters, by their places in the
+ * row; null for a row it cannot gather. */
+type GatherChapters = (
+    kinds: ('opens' | 'waits' | 'follows')[]
+) => { chapters: { lead: number[]; open: number; tail: number[] }[]; loose: number[] } | null;
 
 export const FB2_BYTE_LIMIT = 64 * 1024 * 1024;
 const PICTURE_LIMIT = 12 * 1024 * 1024,
@@ -285,8 +290,8 @@ export interface FictionText {
     identifier: string;
     hash: string;
     /** The path a picture element names (whether or not the book has the picture); empty where it names nothing in the book. */
-    picturePath(element: Element): string;
-    image(path: string): Promise<PictureBytes>;
+    picturePath: (element: Element) => string;
+    image: (path: string) => Promise<PictureBytes>;
     /** The path of the cover, where the book has one that can be shown; empty where it has none. */
     cover: string;
     /**
@@ -475,7 +480,7 @@ export async function fictionPublication(book: FictionText): Promise<Publication
             loose: number[];
         } | null;
         try {
-            gathered = gatherChapters(row.map(item => item.kind));
+            gathered = (gatherChapters as GatherChapters)(row.map(item => item.kind));
         } catch {
             gathered = null;
         }
@@ -898,7 +903,7 @@ function shelve(book: {
     nav: Publication['nav'];
     hash: string;
     texts: Map<string, string>;
-    image(path: string): Promise<PictureBytes>;
+    image: (path: string) => Promise<PictureBytes>;
 }): Publication {
     const { language, identifier, title, chapters, nav, texts, image } = book;
     return {

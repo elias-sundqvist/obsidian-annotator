@@ -12,15 +12,16 @@ export function collectionKey(source: string, note: string) {
 export function collectionContext(key: string): CollectionContext | null {
     if (!key.startsWith(prefix)) return null;
     try {
-        const value = JSON.parse(key.slice(prefix.length));
+        const value = JSON.parse(key.slice(prefix.length)) as unknown;
+        // Both parts are tested to be strings before they are read as strings.
         if (
             Array.isArray(value) &&
             value.length === 2 &&
             value.every(v => typeof v === 'string' && v) &&
-            !value[0].startsWith(prefix) &&
-            collectionKey(value[0], value[1]) === key
+            !(value[0] as string).startsWith(prefix) &&
+            collectionKey(value[0] as string, value[1] as string) === key
         )
-            return { source: value[0], note: value[1] };
+            return { source: value[0] as string, note: value[1] as string };
     } catch {
         // Not a key this module wrote: no collection.
     }

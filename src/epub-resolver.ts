@@ -8,6 +8,17 @@ import { archivePath, chapterUri, type Chapter, type Publication } from './epub-
 import { figureAt, figureOf, type BookFigure } from './area';
 // @ts-expect-error Shared with the pinned JS sidebar; differential tests cover its contract.
 import { dcFingerprint, epubDC, epubCandidates } from './compat/epub-identity';
+// What the identity functions of compat/epub-identity.js take and give (their JSDoc says the same).
+/** A chapter's Dublin Core metadata, as epub.js put it in the head of the chapter. */
+type EpubDC = (document: Document, idref: string, packageIdentifier: string) => Record<string, string[]>;
+/** The fingerprint that metadata gives a chapter, if it gives one. */
+type DcFingerprint = (dc: Record<string, string[]>) => string | undefined;
+/** Which sections an annotation names (`identified`) and which it may be searched for in (`eligible`), by index. */
+type EpubCandidates = (
+    annotation: Annotation,
+    sections: object[],
+    associatedIds?: string[]
+) => { identified: number[]; eligible: number[]; mismatch: boolean; conflict: boolean };
 export interface EpubSection {
     chapter: Chapter;
     uri: string;
@@ -38,8 +49,8 @@ export async function publicationSections(
                 chapter.mediaType === 'image/svg+xml'
                     ? parseSvgPage(html, document).document
                     : inertHtml(html, document),
-            dc = epubDC(parsed, chapter.idref, book.legacyIdentifier),
-            fingerprint = dcFingerprint(dc),
+            dc = (epubDC as EpubDC)(parsed, chapter.idref, book.legacyIdentifier),
+            fingerprint = (dcFingerprint as DcFingerprint)(dc),
             uri = chapterUri(chapter, document.location);
         sections.push({
             chapter,
@@ -249,12 +260,11 @@ export class EpubResolver {
                 return inherited.error ? inherited : { ...inherited, range: undefined, method: 'Reply' };
             }
         }
-        const candidates: { identified: number[]; eligible: number[]; mismatch: boolean; conflict: boolean } =
-            epubCandidates(
-                annotation,
-                this.sections.map(section => ({ ...section, href: section.chapter.href, path: section.chapter.path })),
-                this.book.identifiers
-            );
+        const candidates = (epubCandidates as EpubCandidates)(
+            annotation,
+            this.sections.map(section => ({ ...section, href: section.chapter.href, path: section.chapter.path })),
+            this.book.identifiers
+        );
         if (candidates.mismatch) return { error: 'Different publication identity; annotation retained.' };
         const links = (annotation.document as { link?: { href: string }[] })?.link || [];
         const revision = links.find(link => link.href?.startsWith('urn:sha256:'));

@@ -689,18 +689,19 @@ function presentational(body: HTMLElement) {
         '6': 'xx-large',
         '7': 'xx-large'
     };
-    for (const element of Array.from(body.querySelectorAll('font'))) {
+    // The old presentational tags are found as plain elements: they are what is being replaced.
+    for (const element of Array.from(body.querySelectorAll<Element>('font'))) {
         const said = (element.getAttribute('size') || '').trim(),
             span = rename(element, 'span');
         for (const name of ['size', 'face', 'color']) span.removeAttribute(name);
         style(span, 'font-size', /^\+/.test(said) ? 'larger' : /^-/.test(said) ? 'smaller' : sizes[said] || '');
     }
-    for (const element of Array.from(body.querySelectorAll('center')))
+    for (const element of Array.from(body.querySelectorAll<Element>('center')))
         style(rename(element, 'div'), 'text-align', 'center');
-    for (const element of Array.from(body.querySelectorAll('big')))
+    for (const element of Array.from(body.querySelectorAll<Element>('big')))
         style(rename(element, 'span'), 'font-size', 'larger');
-    for (const element of Array.from(body.querySelectorAll('strike'))) rename(element, 's');
-    for (const element of Array.from(body.querySelectorAll('tt'))) rename(element, 'code');
+    for (const element of Array.from(body.querySelectorAll<Element>('strike'))) rename(element, 's');
+    for (const element of Array.from(body.querySelectorAll<Element>('tt'))) rename(element, 'code');
 }
 
 const base32 = (text: string) => parseInt(text, 32);

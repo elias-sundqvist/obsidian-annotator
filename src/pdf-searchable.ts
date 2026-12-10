@@ -150,7 +150,7 @@ function supplementaryCodes(lines: readonly (readonly ScanWord[])[]): Map<string
     const codes = new Map<string, number>();
     for (const line of lines) {
         if (!Array.isArray(line)) continue;
-        for (const word of line) {
+        for (const word of line as readonly ScanWord[]) {
             if (typeof word?.text !== 'string') continue;
             for (const char of word.text) {
                 if (char.length !== 2 || codes.has(char)) continue;
@@ -242,7 +242,7 @@ const finite = (word: ScanWord) =>
 /** A word as it may be written: no white space or control characters inside it, a box with some extent that lies on the page. */
 function usable(word: ScanWord): ScanWord | null {
     if (!finite(word)) return null;
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- Control characters are among what is taken out.
     const text = word.text.replace(/[\s\u0000-\u001f\u007f\ufeff]+/g, '');
     const x = Math.max(0, Math.min(FULL, word.x)),
         y = Math.max(0, Math.min(FULL, word.y)),

@@ -65,7 +65,7 @@ export function openDevice(value: unknown): OpenDevice {
  */
 export function vaultFile(raw: unknown): string {
     if (!text(raw) || raw.length > 1000) throw new Error('The address names no file in the vault.');
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- Control characters are what this pattern is there to find.
     if (/[\u0000-\u001f\u007f]/.test(raw))
         throw new Error('The file named by the address has characters no file name has.');
     if (raw.includes('\\') || raw.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(raw))
@@ -136,7 +136,7 @@ export function noteTitle(path: string): string {
     const base = path.slice(path.lastIndexOf('/') + 1).replace(/(?:\.fb2\.zip|\.[^.]+)$/i, '');
     const clean = base
         .normalize('NFC')
-        // eslint-disable-next-line no-control-regex
+        // eslint-disable-next-line no-control-regex -- Control characters are among what is replaced.
         .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\\/:*?"<>|#^[\]]/g, ' ')
         .replace(/\s+/g, ' ')
         .replace(/^[. ]+/, '');
@@ -154,7 +154,7 @@ export function noteTitle(path: string): string {
  */
 export function shownPath(path: string, limit = 96): string {
     const plain = path.replace(
-        // eslint-disable-next-line no-control-regex
+        // eslint-disable-next-line no-control-regex -- Control characters are among what is shown by its code.
         /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,
         char => `\u27e8U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}\u27e9`
     );

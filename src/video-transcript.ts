@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- Caption data comes from the video provider as untyped JSON;
-   every field is tested for its type before it is used. */
 import { decodeHTML } from 'entities';
 import { resolveVideoTarget } from './video-provider';
 export interface TranscriptCue {
@@ -24,12 +22,46 @@ export interface TranscriptRequestOptions {
     body: string;
 }
 export type TranscriptRequest = (url: string, options?: TranscriptRequestOptions) => Promise<string>;
+// Caption data comes from the video provider as JSON. These say only where a value is looked for: every value found
+// there is unknown until its type has been tested.
+/** A JSON3 caption response. */
+interface Json3Response {
+    events?: unknown;
+}
+interface Json3Event {
+    segs?: unknown;
+    tStartMs?: unknown;
+    dDurationMs?: unknown;
+}
+interface Json3Segment {
+    utf8?: unknown;
+}
+/** An event with text, once the response has been checked: such an event is timed. */
+interface Json3TimedEvent {
+    segs: (Json3Segment | null | undefined)[];
+    tStartMs: number;
+    dDurationMs: number;
+}
+/** The parts of a YouTube player response that hold its caption tracks. */
+interface PlayerResponse {
+    playabilityStatus?: { status?: unknown };
+    videoDetails?: { videoId?: unknown };
+    captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: unknown } };
+}
+interface PlayerCaptionTrack {
+    baseUrl?: unknown;
+    languageCode?: unknown;
+    name?: { simpleText?: unknown; runs?: unknown };
+    kind?: unknown;
+}
+interface PlayerCaptionRun {
+    text?: unknown;
+}
 const MAX = 5_000_000;
 function plain(text: string) {
     return (
         decodeHTML(text.replace(/<[^>]*>/g, ''))
-            // Control characters are what this pattern is there to find.
-            // eslint-disable-next-line no-control-regex
+            // eslint-disable-next-line no-control-regex -- Control characters are what this pattern is there to find.
             .replace(/\u0000/g, '')
             .trim()
     );
@@ -61,15 +93,17 @@ function seconds(value: string) {
 export function parseTranscript(source: string, format: 'vtt' | 'srt' | 'json3'): TranscriptCue[] {
     if (source.length > MAX) throw new Error('Transcript exceeds the 5 MB limit.');
     if (format === 'json3') {
-        const value = JSON.parse(source);
+        const value = JSON.parse(source) as Json3Response | null;
         if (!value || !Array.isArray(value.events)) throw new Error('Invalid caption response.');
         if (
             value.events.some(
-                (e: any) =>
+                (e: Json3Event | null | undefined) =>
                     !e ||
                     typeof e !== 'object' ||
                     (Array.isArray(e.segs) &&
-                        e.segs.some((s: any) => typeof s?.utf8 === 'string' && s.utf8.trim()) &&
+                        e.segs.some(
+                            (s: Json3Segment | null | undefined) => typeof s?.utf8 === 'string' && s.utf8.trim()
+                        ) &&
                         (typeof e.tStartMs !== 'number' || typeof e.dDurationMs !== 'number'))
             )
         )
@@ -77,14 +111,17 @@ export function parseTranscript(source: string, format: 'vtt' | 'srt' | 'json3')
         return checked(
             value.events
                 .filter(
-                    (e: any) =>
-                        Array.isArray(e.segs) && e.segs.some((s: any) => typeof s?.utf8 === 'string' && s.utf8.trim())
+                    (e: Json3Event): e is Json3TimedEvent =>
+                        Array.isArray(e.segs) &&
+                        e.segs.some(
+                            (s: Json3Segment | null | undefined) => typeof s?.utf8 === 'string' && s.utf8.trim()
+                        )
                 )
-                .map((e: any) => ({
+                .map(e => ({
                     start: e.tStartMs / 1000,
                     end: (e.tStartMs + e.dDurationMs) / 1000,
                     text: e.segs
-                        .map((s: any) => (typeof s?.utf8 === 'string' ? s.utf8 : ''))
+                        .map(s => (typeof s?.utf8 === 'string' ? s.utf8 : ''))
                         .join('')
                         .trim()
                 }))
@@ -113,9 +150,9 @@ export function parseTranscript(source: string, format: 'vtt' | 'srt' | 'json3')
  * youtube-transcript-api's source-inspected client contract, not an official
  * captions API. No cookies, Origin/Referer override or remote JS is needed. */
 export const CAPTION_PLAYER_CLIENT = { clientName: 'ANDROID', clientVersion: '20.10.38' } as const;
-export function youtubePlayerTracks(data: any, videoId: string): CaptionTrack[] {
+export function youtubePlayerTracks(data: PlayerResponse | null | undefined, videoId: string): CaptionTrack[] {
     const status = data?.playabilityStatus?.status;
-    if (status && status !== 'OK') throw new Error(`YouTube caption access is unavailable (${status}).`);
+    if (status && status !== 'OK') throw new Error(`YouTube caption access is unavailable (${status as string}).`);
     if (data?.videoDetails?.videoId !== videoId) throw new Error('Caption metadata belongs to a different video.');
     const tracks = data.captions?.playerCaptionsTracklistRenderer?.captionTracks;
     if (!Array.isArray(tracks))
@@ -123,9 +160,9 @@ export function youtubePlayerTracks(data: any, videoId: string): CaptionTrack[] 
             'No public caption tracks were supplied for this video. You can load a VTT or SRT file instead.'
         );
     if (tracks.length > 1000) throw new Error('Too many caption tracks in provider metadata.');
-    return tracks.flatMap((track: any) => {
+    return tracks.flatMap((track: PlayerCaptionTrack): CaptionTrack[] => {
         try {
-            const url = new URL(track.baseUrl);
+            const url = new URL(track.baseUrl as string);
             if (
                 url.protocol !== 'https:' ||
                 url.hostname !== 'www.youtube.com' ||
@@ -142,7 +179,11 @@ export function youtubePlayerTracks(data: any, videoId: string): CaptionTrack[] 
                 typeof track.name?.simpleText === 'string'
                     ? track.name.simpleText
                     : Array.isArray(track.name?.runs)
-                      ? track.name.runs.map((run: any) => (typeof run?.text === 'string' ? run.text : '')).join('')
+                      ? track.name.runs
+                            .map((run: PlayerCaptionRun | null | undefined) =>
+                                typeof run?.text === 'string' ? run.text : ''
+                            )
+                            .join('')
                       : track.languageCode;
             return [
                 {
@@ -181,7 +222,7 @@ export function youtubeTracks(page: string, videoId: string): CaptionTrack[] {
         }
         let data;
         try {
-            data = JSON.parse(page.slice(start, end + 1));
+            data = JSON.parse(page.slice(start, end + 1)) as PlayerResponse | null;
         } catch {
             continue;
         }
@@ -216,7 +257,7 @@ export async function loadYouTubeTranscript(
         if (body.length > 15_000_000) throw new Error('Caption metadata exceeds the size limit.');
         let data;
         try {
-            data = JSON.parse(body);
+            data = JSON.parse(body) as PlayerResponse | null;
         } catch {
             throw new Error('YouTube returned invalid caption metadata.');
         }

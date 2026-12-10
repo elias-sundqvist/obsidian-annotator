@@ -36,13 +36,22 @@ export interface SiftedPage {
 /** A word the recogniser is less sure of than this is left out: below it lie the specks, rules and stains it took for letters. */
 export const SCAN_FLOOR = 30;
 /** More text of its own than this, and a page is not a scan to be read again. */
-export const SCAN_OWN_MOST: number = SCAN_BOXES;
-const FULL: number = AREA_FULL;
+export const SCAN_OWN_MOST = SCAN_BOXES as number;
+const FULL = AREA_FULL as number;
+
+/** `scanWords` of the proofs (proofs/reader.mjs): which of the words a recogniser saw are kept, by their place in
+ * `seen`, with their boxes on the page. */
+type SiftWords = (
+    page: number,
+    floor: number,
+    seen: { sure: number; ax: number; ay: number; bx: number; by: number }[],
+    boxes: PageArea[]
+) => { index: number; sure: number; x: number; y: number; w: number; h: number }[] | null;
 
 // A place in the picture as whole page units. Before the picture is its start; far past it is held to a few pages, and Bend holds it to one.
 const unit = (value: number, size: number) => Math.round(Math.max(0, Math.min(4, value / size)) * FULL);
 const letters = (text: unknown) =>
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- Control characters are among what is taken out.
     typeof text === 'string' ? text.replace(/[\s\u0000-\u001f\u007f\ufeff]+/g, '') : '';
 
 /**
@@ -75,7 +84,7 @@ export function pageWords(
                 words.push({ word, text, line: index });
         }
     });
-    const kept = scanWords(
+    const kept = (scanWords as SiftWords)(
         page,
         Math.max(0, Math.min(100, Math.round(Number(floor) || 0))),
         words.map(({ word }) => ({
@@ -86,7 +95,7 @@ export function pageWords(
             by: unit(word.bottom, height)
         })),
         own.map(area => ({ page: area.page, x: area.x, y: area.y, w: area.w, h: area.h }))
-    ) as { index: number; sure: number; x: number; y: number; w: number; h: number }[] | null;
+    );
     if (!kept) return null;
     const out: ScanWord[][] = [];
     let last = -1,
@@ -125,7 +134,7 @@ export function ownTextBoxes(
     most: number = SCAN_OWN_MOST
 ): PageArea[] | null {
     const out: PageArea[] = [];
-    for (const run of Array.isArray(runs) ? runs : []) {
+    for (const run of (Array.isArray(runs) ? runs : []) as readonly OwnTextRun[]) {
         const matrix = run?.transform;
         if (!letters(run?.str) || !Array.isArray(matrix) || matrix.length < 6) continue;
         const [a, b, c, d, e, f] = matrix as number[],

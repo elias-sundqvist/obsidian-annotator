@@ -96,8 +96,9 @@ export async function bounded(entry: JSZip.JSZipObject | null, max: number): Pro
             entry as JSZip.JSZipObject & {
                 internalStream(type: string): {
                     // The stream calls back with a different argument for each event.
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    on(event: string, callback: (...args: any[]) => void): void;
+                    on(event: 'data', callback: (data: Uint8Array) => void): void;
+                    on(event: 'error', callback: (error: Error) => void): void;
+                    on(event: 'end', callback: () => void): void;
                     pause(): void;
                     resume(): void;
                 };

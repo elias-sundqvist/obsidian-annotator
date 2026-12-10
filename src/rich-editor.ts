@@ -75,8 +75,13 @@ function hostEditorClass(app: App, document: Document): HostEditorClass | null {
             try {
                 embed.editable = true;
                 embed.showEditor();
+                // The class the embed's editor was made with, if it is a class: it is checked before it is taken.
                 const candidate = embed.editMode
-                    ? Object.getPrototypeOf(Object.getPrototypeOf(embed.editMode))?.constructor
+                    ? (
+                          Object.getPrototypeOf(Object.getPrototypeOf(embed.editMode)) as {
+                              constructor?: HostEditorClass & { prototype?: Record<string, unknown> };
+                          } | null
+                      )?.constructor
                     : null;
                 const shape = candidate?.prototype;
                 if (

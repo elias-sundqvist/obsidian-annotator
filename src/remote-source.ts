@@ -62,7 +62,7 @@ export function copyFolder(value: unknown): string {
                 !part.trim() ||
                 part !== part.trim() ||
                 part.startsWith('.') ||
-                // eslint-disable-next-line no-control-regex
+                // eslint-disable-next-line no-control-regex -- Control characters are among what a folder name must not hold.
                 /[\u0000-\u001f\u007f:*?"<>|#^[\]]/.test(part)
         )
     )
@@ -135,6 +135,15 @@ export interface RemoteRevision {
     capturedAt: string;
     fingerprint?: string;
 }
+/** A revision as it is read back from the settings file: a value is tested before it is taken (and an entry that is not
+ * an object at all fails the first test). */
+interface StoredRevision {
+    path?: unknown;
+    sha256?: unknown;
+    kind?: unknown;
+    capturedAt?: unknown;
+    fingerprint?: unknown;
+}
 export function remoteRevisions(value: unknown): Record<string, RemoteRevision[]> {
     const result: Record<string, RemoteRevision[]> = {};
     if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
@@ -148,13 +157,13 @@ export function remoteRevisions(value: unknown): Record<string, RemoteRevision[]
         if (!Array.isArray(entries)) continue;
         result[url] = entries
             .filter(
-                (entry): entry is RemoteRevision =>
+                (entry: StoredRevision): entry is RemoteRevision =>
                     entry &&
                     typeof entry === 'object' &&
                     typeof entry.path === 'string' &&
                     !/^(?:[a-z]+:|\/)|(?:^|\/)\.\.(?:\/|$)/i.test(entry.path) &&
-                    /^[a-f0-9]{64}$/.test(entry.sha256) &&
-                    ['pdf', 'epub', 'mobi'].includes(entry.kind) &&
+                    /^[a-f0-9]{64}$/.test(entry.sha256 as string) &&
+                    ['pdf', 'epub', 'mobi'].includes(entry.kind as string) &&
                     typeof entry.capturedAt === 'string'
             )
             .map(entry => ({

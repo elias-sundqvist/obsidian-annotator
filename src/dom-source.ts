@@ -99,8 +99,7 @@ export function projectHtml(
                 const href =
                     source.getAttribute('href') || source.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
                 // A script, data or vbscript address is never handed on as a link, whatever the reader would do with it.
-                // Control characters are what this pattern is there to find.
-                // eslint-disable-next-line no-control-regex
+                // eslint-disable-next-line no-control-regex -- Control characters are what this pattern is there to find.
                 if (href && options.link && !/^[\s\u0000-\u001f]*(javascript|data|vbscript):/i.test(href)) {
                     out.setAttribute('href', '#');
                     out.addEventListener('click', event => {
@@ -183,8 +182,7 @@ export function projectHtml(
         }
         if (tag === 'a') {
             const href = source.getAttribute('href');
-            // Control characters are what this pattern is there to find.
-            // eslint-disable-next-line no-control-regex
+            // eslint-disable-next-line no-control-regex -- Control characters are what this pattern is there to find.
             if (href && options.link && !/^[\s\u0000-\u001f]*(javascript|data|vbscript):/i.test(href)) {
                 out.setAttribute('href', '#');
                 out.addEventListener('click', event => {
