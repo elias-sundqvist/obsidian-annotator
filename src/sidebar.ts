@@ -966,7 +966,7 @@ export class AnnotationView extends ItemView {
             let editor: HTMLTextAreaElement | null = null;
             const grow = () => {
                 if (!editor) return;
-                editor.setCssStyles({ height: 'auto' });
+                editor.setCssStyles({ height: '' });
                 if (editor.scrollHeight) editor.setCssStyles({ height: `${Math.min(editor.scrollHeight + 2, 420)}px` });
             };
             if (rich) {

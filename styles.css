@@ -777,7 +777,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-epub-reader { display: flex; flex-direction: column; overflow: hidden; }
 .annotator-epub-reader .annotator-book-toolbar { flex: none; position: static; }
 .annotator-epub-reader > p { flex: none; margin: 8px 0; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.annotator-book-viewport { flex: 1; min-height: 0; overflow: auto; }
+.annotator-book-viewport { flex: 1; min-height: 0; overflow: auto; overflow-anchor: none; }
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-publication-content { column-count: 1; column-gap: 24px; column-fill: auto; }
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-book-viewport { overflow-y: hidden; }
 .annotator-epub-reader[data-reading-mode="scroll"] .annotator-page-turn { display: none; }
@@ -1927,3 +1927,8 @@ body.annotator-box-clear .annotator-text-box { --annotator-box-ground: transpare
 .annotator-notice-actions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
 /* The address field of the dialog that opens a website fills the dialog's width. */
 .annotator-url-input { width: 100%; }
+/* A chapter is written across unless its publisher's styles (set on the element itself) say otherwise; it does not
+   take the reading area's writing mode, which is set from the chapter's own. */
+.annotator-epub-chapter { writing-mode: horizontal-tb; }
+/* A chapter that is one SVG picture fills the chapter. */
+svg.annotator-svg-chapter { width: 100%; height: 100%; display: block; }
