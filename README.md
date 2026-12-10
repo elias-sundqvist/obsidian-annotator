@@ -1315,6 +1315,37 @@ What is different:
   picture notes, annotations taken in from a PDF. Annotator 0.2 on another
   device still reads such a note.
 
+## What it reaches outside your vault
+
+Obsidian asks plugins to say this plainly. Annotator has no account, no
+telemetry, no ads and nothing to pay for; its code is all in this repository.
+
+- **The network**, only for what you open or ask for: a web page or file by
+  its address (a sign-in you give for a site is sent to that site only),
+  YouTube's player and transcripts (youtube.com), a book's details and file
+  from archive.org, and the text recogniser for scanned PDFs, downloaded from
+  this repository's releases when you press **Download and recognise**.
+- **Files outside the vault** (desktop app only): a source you open from where
+  it lies, Zotero's data folder, Calibre libraries, files DEVONthink points to,
+  and the small app **Open with Annotator** installs. Node's file system module
+  is loaded only when one of these is used.
+- **Other programs** (desktop app only), run directly, never through a shell:
+  `osascript` to ask DEVONthink for a file, and the system's own tools to
+  install or remove **Open with Annotator** (`osacompile`, `plutil`,
+  `codesign`, `chmod` and `lsregister` on macOS, `reg` on Windows,
+  `update-desktop-database` on Linux).
+- **All the notes and files in the vault**, listed to find the notes that
+  annotate a source, for search, for the library and the **Base of everything
+  annotated**, and to suggest folders. They are read in Obsidian, not sent
+  anywhere.
+- **The clipboard**, written to only when you press a Copy command; it is
+  never read.
+- **The window's own picture** (desktop app only), through Electron, when you
+  take a picture of a video frame.
+
+No code is built from text at run time: there is no `eval` and no `Function`
+constructor.
+
 ## What is checked, and how
 
 The rules that decide what is written into your notes (the annotation format,
