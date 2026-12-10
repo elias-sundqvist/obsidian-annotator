@@ -62,8 +62,8 @@ export class AnnotationView extends ItemView {
     private composing = '';
     private composingSearch: HTMLInputElement | null = null;
     private displayedSessionKey = '';
-    private compositionTimer: ReturnType<typeof setTimeout> | null = null;
-    private positionTimer: ReturnType<typeof setInterval> | null = null;
+    private compositionTimer: number | null = null;
+    private positionTimer: number | null = null;
     private closed = false;
     private refreshAfterComposition = false;
     /** The live Markdown editor of the open draft. It outlives re-renders so typing, selection and undo are never lost. */
@@ -114,9 +114,9 @@ export class AnnotationView extends ItemView {
             this.markdown = null;
         }
         this.composingSearch = null;
-        if (this.compositionTimer) clearTimeout(this.compositionTimer);
+        if (this.compositionTimer) window.clearTimeout(this.compositionTimer);
         this.compositionTimer = null;
-        if (this.positionTimer) clearInterval(this.positionTimer);
+        if (this.positionTimer) window.clearInterval(this.positionTimer);
         this.positionTimer = null;
         this.dropRich();
         this.contentEl.empty();
@@ -141,7 +141,7 @@ export class AnnotationView extends ItemView {
         this.closed = false;
         this.show();
         // The reader scrolls without telling the sidebar; keep the overview's "you are here" honest.
-        this.positionTimer = setInterval(() => {
+        this.positionTimer = window.setInterval(() => {
             if (showing(this.contentEl)) this.updatePosition();
         }, 400);
         // A theme or snippet change can repaint the pane behind this view; pick the new surface up.
@@ -957,8 +957,8 @@ export class AnnotationView extends ItemView {
                 this.composing = '';
                 if (this.refreshAfterComposition) {
                     this.refreshAfterComposition = false;
-                    if (this.compositionTimer) clearTimeout(this.compositionTimer);
-                    this.compositionTimer = setTimeout(() => {
+                    if (this.compositionTimer) window.clearTimeout(this.compositionTimer);
+                    this.compositionTimer = window.setTimeout(() => {
                         this.compositionTimer = null;
                         if (!this.closed && sessionKey === this.sessionKey()) this.show();
                     }, 0);
@@ -1004,7 +1004,7 @@ export class AnnotationView extends ItemView {
                             card.scrollIntoView?.({ block: 'start' });
                     };
                     queueMicrotask(settle);
-                    setTimeout(settle, 90);
+                    window.setTimeout(settle, 90);
                 } else if (richFocused) rich.focus();
             } else {
                 const field = (editor = card.createEl('textarea', {

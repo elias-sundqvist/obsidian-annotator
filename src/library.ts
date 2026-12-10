@@ -482,7 +482,7 @@ export class PromptModal extends Modal {
                     done();
                 }
             });
-            setTimeout(() => {
+            window.setTimeout(() => {
                 control.inputEl.focus();
                 control.inputEl.select();
             }, 0);

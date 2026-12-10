@@ -41,7 +41,7 @@ interface Found {
 }
 
 export class CitationsView extends ItemView {
-    private timer: ReturnType<typeof setInterval> | null = null;
+    private timer: number | null = null;
     private closed = true;
     private source: string | null = null;
     private reader: PdfCitations | null = null;
@@ -91,13 +91,13 @@ export class CitationsView extends ItemView {
         this.contentEl.addEventListener('pointerleave', () => (this.pointerInside = false));
         this.render();
         // The reader scrolls without telling anyone. While this view is not showing, the check is all that happens.
-        this.timer = setInterval(() => this.tick(), 400);
+        this.timer = window.setInterval(() => this.tick(), 400);
         this.tick();
     }
     async onClose() {
         this.closed = true;
         this.serial++;
-        if (this.timer) clearInterval(this.timer);
+        if (this.timer) window.clearInterval(this.timer);
         this.timer = null;
         this.listen(false);
         this.reader = null;
@@ -688,7 +688,7 @@ export class CitationsView extends ItemView {
         this.marked = this.entryKey(list, entry);
         host.goTo(entry.page, entry.y + 3 * entry.h, null);
         const boxes = entry.boxes.filter(box => box.page === entry.page).map(box => box.rect);
-        setTimeout(() => this.host?.flash(entry.page, boxes), 350);
+        window.setTimeout(() => this.host?.flash(entry.page, boxes), 350);
         if (Platform.isPhone) (this.app.workspace.rightSplit as unknown as { collapse?(): void }).collapse?.();
         this.render();
     }

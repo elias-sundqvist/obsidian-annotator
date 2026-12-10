@@ -59,7 +59,7 @@ export class QuoteModal extends Modal {
         cancel.onclick = () => this.close();
         const done = buttons.createEl('button', { text: 'Save', cls: 'mod-cta', attr: { type: 'button' } });
         done.onclick = save;
-        setTimeout(() => field.focus(), 0);
+        window.setTimeout(() => field.focus(), 0);
     }
     onClose() {
         this.contentEl.empty();

@@ -161,9 +161,9 @@ export class BrowserVideo implements VideoPlayback {
             const video = this.element;
             // Set after the handlers that clear it are made.
             // eslint-disable-next-line prefer-const
-            let timer: ReturnType<typeof setTimeout>;
+            let timer: number;
             const finish = (error?: Error) => {
-                clearTimeout(timer);
+                window.clearTimeout(timer);
                 for (const name of ['playing', 'pause', 'ended']) video.removeEventListener(name, observed);
                 if (this.control === cancel) this.control = null;
                 if (error) reject(error);
@@ -179,7 +179,7 @@ export class BrowserVideo implements VideoPlayback {
             };
             this.control = cancel;
             for (const name of ['playing', 'pause', 'ended']) video.addEventListener(name, observed);
-            timer = setTimeout(
+            timer = window.setTimeout(
                 () => finish(new Error('The browser did not confirm the requested playback state.')),
                 8000
             );
@@ -207,9 +207,9 @@ export class BrowserVideo implements VideoPlayback {
         return new Promise((resolve, reject) => {
             // Set after the handlers that clear it are made.
             // eslint-disable-next-line prefer-const
-            let timer: ReturnType<typeof setTimeout>;
+            let timer: number;
             const finish = (error?: Error) => {
-                clearTimeout(timer);
+                window.clearTimeout(timer);
                 this.element.removeEventListener('seeked', landed);
                 this.pending = null;
                 if (error) reject(error);
@@ -225,7 +225,7 @@ export class BrowserVideo implements VideoPlayback {
                 else finish(new Error('The video source changed during seek.'));
             };
             this.pending = () => finish(new Error('The video player closed or failed during seek.'));
-            timer = setTimeout(() => finish(new Error('The video did not confirm the seek.')), 8000);
+            timer = window.setTimeout(() => finish(new Error('The video did not confirm the seek.')), 8000);
             this.element.addEventListener('seeked', landed);
             try {
                 this.element.currentTime = seconds;
@@ -281,19 +281,19 @@ export class EmbeddedYouTube implements VideoPlayback {
     private duration = 0;
     private live: boolean | undefined;
     private error = '';
-    private handshake: ReturnType<typeof setInterval> | null = null;
-    private timeout: ReturnType<typeof setTimeout> | null = null;
+    private handshake: number | null = null;
+    private timeout: number | null = null;
     private pending: {
         seconds: number;
         resolve: (value: number) => void;
         reject: (error: Error) => void;
-        timer: ReturnType<typeof setTimeout>;
+        timer: number;
     } | null = null;
     private control: {
         playing: boolean;
         resolve: () => void;
         reject: (error: Error) => void;
-        timer: ReturnType<typeof setTimeout>;
+        timer: number;
     } | null = null;
     private playerState: number | null = null;
     private origin = 'https://www.youtube.com';
@@ -357,8 +357,8 @@ export class EmbeddedYouTube implements VideoPlayback {
         this.clearTimers();
         const hello = () => this.send({ event: 'listening' });
         hello();
-        this.handshake = setInterval(hello, 250);
-        this.timeout = setTimeout(() => {
+        this.handshake = window.setInterval(hello, 250);
+        this.timeout = window.setTimeout(() => {
             this.clearTimers();
             if (!this.ready) {
                 this.error = 'The video player did not become ready. Check its on-screen error.';
@@ -406,14 +406,14 @@ export class EmbeddedYouTube implements VideoPlayback {
         return url.href;
     }
     private clearTimers() {
-        if (this.handshake) clearInterval(this.handshake);
-        if (this.timeout) clearTimeout(this.timeout);
+        if (this.handshake) window.clearInterval(this.handshake);
+        if (this.timeout) window.clearTimeout(this.timeout);
         this.handshake = null;
         this.timeout = null;
     }
     private cancel(error: Error) {
         if (this.pending) {
-            clearTimeout(this.pending.timer);
+            window.clearTimeout(this.pending.timer);
             this.pending.reject(error);
             this.pending = null;
         }
@@ -489,7 +489,7 @@ export class EmbeddedYouTube implements VideoPlayback {
             ) {
                 const pending = this.pending;
                 this.pending = null;
-                clearTimeout(pending.timer);
+                window.clearTimeout(pending.timer);
                 pending.resolve(this.seconds);
             }
         }
@@ -536,7 +536,7 @@ export class EmbeddedYouTube implements VideoPlayback {
         if (this.control) {
             const control = this.control;
             this.control = null;
-            clearTimeout(control.timer);
+            window.clearTimeout(control.timer);
             control.reject(error);
         }
     }
@@ -546,7 +546,7 @@ export class EmbeddedYouTube implements VideoPlayback {
         if (this.control && this.current() && (this.control.playing ? value === 1 : [-1, 0, 2, 5].includes(value))) {
             const control = this.control;
             this.control = null;
-            clearTimeout(control.timer);
+            window.clearTimeout(control.timer);
             control.resolve();
         }
     }
@@ -565,7 +565,7 @@ export class EmbeddedYouTube implements VideoPlayback {
                 playing,
                 resolve,
                 reject,
-                timer: setTimeout(() => {
+                timer: window.setTimeout(() => {
                     this.control = null;
                     reject(new Error('The video player did not confirm the requested playback state.'));
                 }, 8000)
@@ -593,7 +593,7 @@ export class EmbeddedYouTube implements VideoPlayback {
                 seconds,
                 resolve,
                 reject,
-                timer: setTimeout(() => {
+                timer: window.setTimeout(() => {
                     this.pending = null;
                     reject(new Error('The video player did not confirm the requested timestamp.'));
                 }, 8000)

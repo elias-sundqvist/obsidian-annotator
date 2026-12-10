@@ -488,7 +488,7 @@ export function guestAgent(command: {
             }
         };
         const schedule = () => {
-            if (!frame) frame = requestAnimationFrame(paint);
+            if (!frame) frame = window.requestAnimationFrame(paint);
         };
         const hideMenu = () => {
             menu?.remove();
@@ -648,7 +648,7 @@ export function guestAgent(command: {
                 removeEventListener('scroll', hideMenu, true);
                 hideMenu();
                 removeEventListener('click', openHighlight, true);
-                if (frame) cancelAnimationFrame(frame);
+                if (frame) window.cancelAnimationFrame(frame);
                 global.CSS?.highlights?.delete(highlightName);
                 for (const name of inkNames) global.CSS?.highlights?.delete(name);
                 if (style) document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== style);

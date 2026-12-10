@@ -73,7 +73,7 @@ export class LiveWebHost {
     private reply: GuestReply | null = null;
     private resolvedStatuses: Record<string, string> = {};
     private rows: Annotation[] = [];
-    private timer: ReturnType<typeof setInterval>;
+    private timer: number;
     private pending = false;
     private lastClick = 0;
     private renderedState = '';
@@ -96,7 +96,7 @@ export class LiveWebHost {
         guest.addEventListener('dom-ready', this.navigated);
         guest.addEventListener('destroyed', this.destroyed);
         // A page in a window nobody is looking at has no new selection to offer.
-        this.timer = setInterval(() => {
+        this.timer = window.setInterval(() => {
             const page = (this.coreView as unknown as { containerEl?: HTMLElement }).containerEl?.ownerDocument;
             if (!page || windowShowing(page)) void this.poll();
         }, 700);
@@ -387,7 +387,7 @@ export class LiveWebHost {
     private figures = false;
     private figureSeen = 0;
     private figureLeft: number | null = null;
-    private figureTimer: ReturnType<typeof setInterval> | null = null;
+    private figureTimer: number | null = null;
     private takingFigure = false;
     get markingFigure() {
         return this.figures || !!this.endFigureConfirm;
@@ -403,7 +403,7 @@ export class LiveWebHost {
         this.endFigureConfirm?.();
         this.figures = true;
         this.figureLeft = null;
-        this.figureTimer = setInterval(() => {
+        this.figureTimer = window.setInterval(() => {
             void this.poll();
         }, 200);
         // What the reader is doing, and the way out, in the host's own window: over the page, not in it.
@@ -430,7 +430,7 @@ export class LiveWebHost {
         this.endFigureMode = () => {
             this.endFigureMode = null;
             this.figures = false;
-            if (this.figureTimer) clearInterval(this.figureTimer);
+            if (this.figureTimer) window.clearInterval(this.figureTimer);
             this.figureTimer = null;
             hint.remove();
             page.removeEventListener('keydown', escape, true);
@@ -618,7 +618,7 @@ export class LiveWebHost {
                     bottom = Math.min(down, y + height);
                 clipped = right - left < width - 1 || bottom - top < height - 1;
                 if (right - left >= 8 && bottom - top >= 8) {
-                    await new Promise(resolve => setTimeout(resolve, 90));
+                    await new Promise(resolve => window.setTimeout(resolve, 90));
                     image = await this.pictured({ x: left, y: top, width: right - left, height: bottom - top });
                 }
             }
@@ -770,7 +770,7 @@ export class LiveWebHost {
         this.dismissChoices = () => {};
         if (this.stopped) return;
         this.stopped = true;
-        clearInterval(this.timer);
+        window.clearInterval(this.timer);
         this.endFigureMode?.();
         this.endFigureConfirm?.();
         this.guest.removeEventListener('did-start-navigation', this.navigated);

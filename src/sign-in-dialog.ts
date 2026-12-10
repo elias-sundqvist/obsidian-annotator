@@ -87,7 +87,7 @@ export class SignInModal extends Modal {
         cancel.onclick = () => this.close();
         sign.onclick = done;
         ready();
-        setTimeout(() => user.focus(), 0);
+        window.setTimeout(() => user.focus(), 0);
     }
     onClose() {
         this.contentEl.empty();

@@ -695,11 +695,11 @@ export default class AnnotatorPlugin extends Plugin {
     private downloads = new Map<string, Promise<TFile>>();
     private savedData: Record<string, unknown> = {};
     private persistQueue = Promise.resolve();
-    private selectionTimer: ReturnType<typeof setTimeout> | null = null;
+    private selectionTimer: number | null = null;
     private draftSessions = new Map<string, DraftSession>();
     private activeDraftId: string | null = null;
     private draftSerial = 0;
-    private draftTimer: ReturnType<typeof setTimeout> | null = null;
+    private draftTimer: number | null = null;
     editMode = false;
     /**
      * While set, a passage marked at once (a swatch, `h`) is being saved. Its save runs as a draft's does, but nothing
@@ -1795,8 +1795,8 @@ export default class AnnotatorPlugin extends Plugin {
         // final selection rather than relying on mouse-only selection events.
         this.registerDomEvent(this.app.workspace.containerEl.ownerDocument, 'selectionchange', () => {
             if (!Platform.isMobile) return;
-            if (this.selectionTimer) clearTimeout(this.selectionTimer);
-            this.selectionTimer = setTimeout(() => {
+            if (this.selectionTimer) window.clearTimeout(this.selectionTimer);
+            this.selectionTimer = window.setTimeout(() => {
                 this.selectionTimer = null;
                 const view = this.lastSource;
                 const host = view && this.bindings.get(view)?.host;
@@ -1809,7 +1809,7 @@ export default class AnnotatorPlugin extends Plugin {
             }, 300);
         });
         this.register(() => {
-            if (this.selectionTimer) clearTimeout(this.selectionTimer);
+            if (this.selectionTimer) window.clearTimeout(this.selectionTimer);
         });
         // Right-click (or the menu key) on a highlight in the page: act on it where it is.
         this.registerDomEvent(
@@ -2069,7 +2069,7 @@ export default class AnnotatorPlugin extends Plugin {
         );
         this.register(() => {
             this.preserveEdit();
-            if (this.draftTimer) clearTimeout(this.draftTimer);
+            if (this.draftTimer) window.clearTimeout(this.draftTimer);
             this.draftTimer = null;
             void this.persist().catch(error => console.error('Could not retain annotation drafts:', error));
             this.stopped = true;
@@ -3169,7 +3169,7 @@ export default class AnnotatorPlugin extends Plugin {
                 return false;
             // Indexed now: judge the note as it stands, once.
             if (this.app.metadataCache.getFileCache(note)) return this.noteMatchesSource(note, key);
-            await new Promise(resolve => setTimeout(resolve, 40));
+            await new Promise(resolve => window.setTimeout(resolve, 40));
         }
     }
     private loads = new Map<string, Promise<void>>();
@@ -5455,8 +5455,8 @@ export default class AnnotatorPlugin extends Plugin {
         }).open();
     }
     private queueDraftSave() {
-        if (this.draftTimer) clearTimeout(this.draftTimer);
-        this.draftTimer = setTimeout(() => {
+        if (this.draftTimer) window.clearTimeout(this.draftTimer);
+        this.draftTimer = window.setTimeout(() => {
             this.draftTimer = null;
             void this.persist().catch(error => this.fail(`Could not save draft recovery data: ${String(error)}`));
         }, 350);
@@ -7075,7 +7075,7 @@ export default class AnnotatorPlugin extends Plugin {
                             `Recognising text: page ${state.done} of ${state.of}${state.secondsLeft ? ` · ${timeLeft(state.secondsLeft)}` : ''}${state.hard ? ` · ${state.hard} hard to read` : ''}`,
                             stop
                         ),
-                    pause: () => new Promise(resolve => setTimeout(resolve, 0)),
+                    pause: () => new Promise(resolve => window.setTimeout(resolve, 0)),
                     keep: (pages, empty) => {
                         const count = pages.length + empty.length,
                             now = Date.now();
@@ -9989,7 +9989,7 @@ export default class AnnotatorPlugin extends Plugin {
             wait < 40 && this.app.metadataCache.getFileCache(file)?.frontmatter?.['annotator-snapshot'] !== 1;
             wait++
         )
-            await new Promise(resolve => setTimeout(resolve, 50));
+            await new Promise(resolve => window.setTimeout(resolve, 50));
         new Notice(`A reading copy of ${html.name} was made beside it. The HTML file is unchanged.`, 8000);
         return file;
     }

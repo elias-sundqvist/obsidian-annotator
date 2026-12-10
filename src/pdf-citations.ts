@@ -54,7 +54,7 @@ export interface PageView {
     own: { list: number; entries: Entry[] } | null;
 }
 export type Progress = (words: string) => void;
-const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+const pause = () => new Promise<void>(resolve => window.setTimeout(resolve, 0));
 const MAX_LIST_PAGES = 60;
 
 export class PdfCitations {

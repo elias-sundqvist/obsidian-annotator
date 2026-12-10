@@ -79,7 +79,7 @@ export async function reviewRemote(
             pages.push({ number, text, offset });
             offset += text.length;
             page.cleanup?.();
-            if (number % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+            if (number % 4 === 0) await new Promise(resolve => window.setTimeout(resolve, 0));
         }
         check();
         const fingerprint = pdf.fingerprints?.[0] || pdf.fingerprint;

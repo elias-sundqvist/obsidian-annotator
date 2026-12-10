@@ -90,7 +90,7 @@ export class EpubView extends FileView {
     private measure!: HTMLSelectElement;
     private justify!: HTMLInputElement;
     private typeControls: (HTMLSelectElement | HTMLInputElement)[] = [];
-    private progressTimer: ReturnType<typeof setTimeout> | null = null;
+    private progressTimer: number | null = null;
     private layoutResize: ResizeObserver | null = null;
     private restoring = false;
     private projection: SafeProjection | null = null;
@@ -771,7 +771,7 @@ export class EpubView extends FileView {
                 if (fresh.length > limit) return { fresh, already };
             }
             if (Date.now() - since > 8) {
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await new Promise(resolve => window.setTimeout(resolve, 0));
                 if (!still() || this.stopped || resolver !== this.resolver) return null;
                 since = Date.now();
             }
@@ -819,7 +819,7 @@ export class EpubView extends FileView {
                 skipped++;
             }
             if (Date.now() - since > 8) {
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await new Promise(resolve => window.setTimeout(resolve, 0));
                 if (this.stopped || resolver !== this.resolver)
                     throw new Error('The book changed while its matches were being read; nothing was highlighted.');
                 since = Date.now();
@@ -1943,8 +1943,8 @@ export class EpubView extends FileView {
             this.layoutPosition = { chapter: this.chapter, offset };
             this.updateProgress(offset);
         }
-        if (this.progressTimer) clearTimeout(this.progressTimer);
-        this.progressTimer = setTimeout(() => {
+        if (this.progressTimer) window.clearTimeout(this.progressTimer);
+        this.progressTimer = window.setTimeout(() => {
             this.progressTimer = null;
             this.saveProgress();
         }, 400);
@@ -2332,7 +2332,7 @@ export class EpubView extends FileView {
         this.regrouping = null;
         this.deferredRestore = false;
         this.pendingFragment = '';
-        if (this.progressTimer) clearTimeout(this.progressTimer);
+        if (this.progressTimer) window.clearTimeout(this.progressTimer);
         this.progressTimer = null;
         this.windowing = null;
         this.painter?.dispose();
@@ -2348,7 +2348,7 @@ export class EpubView extends FileView {
         this.closeContents?.();
         this.releasePanel?.();
         this.saveProgress();
-        if (this.progressTimer) clearTimeout(this.progressTimer);
+        if (this.progressTimer) window.clearTimeout(this.progressTimer);
         this.layoutResize?.disconnect();
         this.layoutResize = null;
         this.stopped = true;

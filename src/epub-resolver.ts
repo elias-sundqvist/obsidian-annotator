@@ -56,7 +56,7 @@ export async function publicationSections(
                 ]
             }
         });
-        if (sections.length % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        if (sections.length % 4 === 0) await new Promise(resolve => window.setTimeout(resolve, 0));
     }
     return sections;
 }

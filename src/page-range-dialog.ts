@@ -55,7 +55,7 @@ export class PageRangeModal extends Modal {
                     });
                 field.inputEl.setAttribute('aria-label', 'Pages of the note');
                 enter(field.inputEl);
-                setTimeout(() => {
+                window.setTimeout(() => {
                     field.inputEl.focus();
                     field.inputEl.select();
                 }, 0);

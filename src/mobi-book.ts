@@ -77,7 +77,7 @@ function unlatin1(text: string): Uint8Array {
     return out;
 }
 /** Let the interface draw between slices of work on a large book. */
-const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+const pause = () => new Promise(resolve => window.setTimeout(resolve, 0));
 
 /** The records of a Palm database, each a view of the file's bytes. */
 export function palmRecords(bytes: Uint8Array): { type: string; records: Uint8Array[] } {

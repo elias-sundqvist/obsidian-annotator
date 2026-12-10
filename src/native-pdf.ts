@@ -198,7 +198,7 @@ export class NativePdf {
     private appearance?: PdfAppearance;
     private observer: MutationObserver;
     private resize: ResizeObserver;
-    private timer: ReturnType<typeof setInterval>;
+    private timer: number;
     private frame: number | null = null;
     private document?: PdfDocument;
     private documentRevision = '';
@@ -317,7 +317,7 @@ export class NativePdf {
         // The page being read is noticed as the PDF scrolls, and on the timer for moves that do not scroll it.
         view.contentEl.addEventListener('scroll', this.pageListener, true);
         // Nothing about a PDF nobody can see needs noticing until it is seen again.
-        this.timer = setInterval(() => {
+        this.timer = window.setInterval(() => {
             if (showing(this.view.contentEl)) {
                 this.checkDocument();
                 this.whereabouts();
@@ -342,7 +342,7 @@ export class NativePdf {
             left: viewer.container?.scrollLeft ?? 0
         };
         // Read after the host has moved: a link that went nowhere to speak of leaves no trail.
-        setTimeout(() => {
+        window.setTimeout(() => {
             const now = nativeViewer(this.view);
             if (this.disposed || !now || this.document !== document) return;
             const moved =
@@ -922,7 +922,7 @@ export class NativePdf {
                 if (fresh.length > limit) return { fresh, already };
             }
             if (Date.now() - since > 8) {
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await new Promise(resolve => window.setTimeout(resolve, 0));
                 if (!still() || this.disposed || generation !== this.generation) return null;
                 since = Date.now();
             }
@@ -970,7 +970,7 @@ export class NativePdf {
                 skipped++;
             }
             if (Date.now() - since > 8) {
-                await new Promise(resolve => setTimeout(resolve, 0));
+                await new Promise(resolve => window.setTimeout(resolve, 0));
                 if (this.disposed || stamp !== `${revision(this.view)}:${this.generation}`)
                     throw new Error('The PDF changed while its matches were being read; nothing was highlighted.');
                 since = Date.now();
@@ -1336,7 +1336,7 @@ export class NativePdf {
             layer.appendChild(box);
         }
         shown.div.appendChild(layer);
-        setTimeout(() => layer.remove(), 1800);
+        window.setTimeout(() => layer.remove(), 1800);
         return true;
     }
     /** The passage as it reads on the page: words joined across line ends get their space back. */
@@ -1478,7 +1478,7 @@ export class NativePdf {
                     this.resolveEarly();
                     this.schedule();
                 }
-                if (number % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+                if (number % 4 === 0) await new Promise(resolve => window.setTimeout(resolve, 0));
             }
             if (this.disposed || generation !== this.generation) return;
             this.pages = pages;
@@ -1564,7 +1564,7 @@ export class NativePdf {
     }
     /** Pages on which a passage had no place when last painted, and how often that has been tried. */
     private unplaced = new WeakMap<HTMLElement, number>();
-    private retry: ReturnType<typeof setTimeout> | null = null;
+    private retry: number | null = null;
     private removeMarks() {
         this.paintedRanges = [];
         this.kept = new WeakMap();
@@ -1868,7 +1868,7 @@ export class NativePdf {
         this.paintPageNotes(drawnPages);
         if (this.boxesPainted.length) this.markClipped();
         if (again && this.retry === null && !this.disposed)
-            this.retry = setTimeout(() => {
+            this.retry = window.setTimeout(() => {
                 this.retry = null;
                 this.schedule();
             }, 150);
@@ -2176,7 +2176,7 @@ export class NativePdf {
         };
         const commit = () => {
             if (this.areaTimer) {
-                clearTimeout(this.areaTimer);
+                window.clearTimeout(this.areaTimer);
                 this.areaTimer = null;
             }
             if (!this.disposed && now !== drawing) this.onDrawingChange?.(annotation, now, inkOf(annotation));
@@ -2209,8 +2209,8 @@ export class NativePdf {
             dx = now.strokes[0].points[0] - drawing.strokes[0].points[0];
             dy = now.strokes[0].points[1] - drawing.strokes[0].points[1];
             this.areaFocus = annotation.id;
-            if (this.areaTimer) clearTimeout(this.areaTimer);
-            this.areaTimer = setTimeout(commit, 600);
+            if (this.areaTimer) window.clearTimeout(this.areaTimer);
+            this.areaTimer = window.setTimeout(commit, 600);
         });
         mark.addEventListener('blur', () => {
             if (this.areaTimer) commit();
@@ -2313,7 +2313,7 @@ export class NativePdf {
         return page?.querySelector('canvas') ? this.pictureOf(page, area) : null;
     }
     private areaFocus: string | null = null;
-    private areaTimer: ReturnType<typeof setTimeout> | null = null;
+    private areaTimer: number | null = null;
     /**
      * A saved area can be put right without marking it again. With the area's
      * box focused, the arrow keys move it and Shift with the arrow keys moves
@@ -2338,7 +2338,7 @@ export class NativePdf {
         };
         const commit = () => {
             if (this.areaTimer) {
-                clearTimeout(this.areaTimer);
+                window.clearTimeout(this.areaTimer);
                 this.areaTimer = null;
             }
             if (!this.disposed && (now.x !== area.x || now.y !== area.y || now.w !== area.w || now.h !== area.h))
@@ -2368,7 +2368,7 @@ export class NativePdf {
                 if (event.key === 'Escape' && this.areaTimer) {
                     event.preventDefault();
                     event.stopPropagation();
-                    clearTimeout(this.areaTimer);
+                    window.clearTimeout(this.areaTimer);
                     this.areaTimer = null;
                     now = area;
                     show();
@@ -2389,8 +2389,8 @@ export class NativePdf {
             show();
             // Saved once the keys rest, and the box keeps the keyboard when the page is painted again.
             this.areaFocus = annotation.id;
-            if (this.areaTimer) clearTimeout(this.areaTimer);
-            this.areaTimer = setTimeout(commit, 600);
+            if (this.areaTimer) window.clearTimeout(this.areaTimer);
+            this.areaTimer = window.setTimeout(commit, 600);
         });
         mark.addEventListener('blur', () => {
             if (this.areaTimer) commit();
@@ -2929,13 +2929,13 @@ export class NativePdf {
                     settle = () => {
                         if (this.settleDrawing !== settle) return;
                         this.settleDrawing = null;
-                        clearTimeout(timer);
+                        window.clearTimeout(timer);
                         for (const svg of lives) svg.remove();
                         if (this.editingDrawing === id) this.editingDrawing = null;
                         for (const shown of Array.from(root.querySelectorAll('.annotator-native-areas .is-editing')))
                             shown.classList.remove('is-editing');
                     };
-                const timer = setTimeout(
+                const timer = window.setTimeout(
                     () => {
                         settle();
                         if (!this.disposed) this.schedule();
@@ -3711,7 +3711,7 @@ export class NativePdf {
     }
     dispose() {
         if (this.retry !== null) {
-            clearTimeout(this.retry);
+            window.clearTimeout(this.retry);
             this.retry = null;
         }
         this.dismissChoices();
@@ -3738,7 +3738,7 @@ export class NativePdf {
         this.backAction = null;
         this.disposed = true;
         ++this.generation;
-        clearInterval(this.timer);
+        window.clearInterval(this.timer);
         const win = this.view.contentEl.ownerDocument.defaultView!;
         if (this.frame !== null) win.cancelAnimationFrame(this.frame);
         this.observer.disconnect();

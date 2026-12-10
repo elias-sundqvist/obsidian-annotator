@@ -72,7 +72,7 @@ export class HeadingModal extends Modal {
         cancel.onclick = () => this.close();
         const done = buttons.createEl('button', { text: 'Save', cls: 'mod-cta', attr: { type: 'button' } });
         done.onclick = save;
-        setTimeout(() => {
+        window.setTimeout(() => {
             field.focus();
             field.select();
         }, 0);

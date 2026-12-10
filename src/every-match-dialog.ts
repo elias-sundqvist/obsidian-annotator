@@ -62,7 +62,7 @@ export class EveryMatchModal extends Modal {
     private counted: MatchCount | null = null;
     /** Each count asked for has a number; only the latest one's answer is used. */
     private serial = 0;
-    private timer: ReturnType<typeof setTimeout> | null = null;
+    private timer: number | null = null;
     private showing = false;
     private status: HTMLElement | null = null;
     private action: ButtonComponent | null = null;
@@ -99,7 +99,7 @@ export class EveryMatchModal extends Modal {
                     event.preventDefault();
                     this.submit();
                 });
-                setTimeout(() => {
+                window.setTimeout(() => {
                     field.inputEl.focus();
                     field.inputEl.select();
                 }, 0);
@@ -186,14 +186,14 @@ export class EveryMatchModal extends Modal {
     onClose() {
         this.showing = false;
         this.serial++;
-        if (this.timer) clearTimeout(this.timer);
+        if (this.timer) window.clearTimeout(this.timer);
         this.timer = null;
         this.contentEl.empty();
     }
     /** The words or what counts as a match changed: what was counted is no longer true, and is counted again after a pause in the typing. */
     private changed(pause: number) {
         const serial = ++this.serial;
-        if (this.timer) clearTimeout(this.timer);
+        if (this.timer) window.clearTimeout(this.timer);
         this.timer = null;
         this.counted = null;
         if (!matchWords(this.words)) {
@@ -202,7 +202,7 @@ export class EveryMatchModal extends Modal {
         }
         // The count that stands is left on screen until the new one is known; only the button waits.
         this.show(true);
-        this.timer = setTimeout(() => {
+        this.timer = window.setTimeout(() => {
             this.timer = null;
             void this.count(serial);
         }, pause);
@@ -223,7 +223,7 @@ export class EveryMatchModal extends Modal {
         if (result.state === 'reading') {
             // The text is still being read: said, and asked again shortly, for as long as the dialog is open.
             this.status?.setText(matchStatus(this.model.kind, result));
-            this.timer = setTimeout(() => {
+            this.timer = window.setTimeout(() => {
                 this.timer = null;
                 void this.count(serial);
             }, 400);
@@ -260,7 +260,7 @@ export class EveryMatchModal extends Modal {
         if (!query) return;
         if (!counted) {
             if (this.timer) {
-                clearTimeout(this.timer);
+                window.clearTimeout(this.timer);
                 this.timer = null;
                 void this.count(this.serial);
             }
