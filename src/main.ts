@@ -2089,9 +2089,6 @@ export default class AnnotatorPlugin extends Plugin {
     onunload() {
         // What was given to sign in to a source's server goes with the plugin.
         this.signIns.clear();
-        this.app.workspace.detachLeavesOfType(VIEW);
-        this.app.workspace.detachLeavesOfType(EPUB_VIEW);
-        this.app.workspace.detachLeavesOfType(VIDEO_VIEW);
     }
     private bindingFor(file: string, capture?: Capture) {
         const owner = capture?.nativeOwner;
@@ -2208,7 +2205,8 @@ export default class AnnotatorPlugin extends Plugin {
             createFolder: (path: string) => (check(path), vault.createFolder(path)),
             modifyBinary: (file: TFile, data: ArrayBuffer) => (check(file), vault.modifyBinary(file, data)),
             process: (file: TFile, change: (data: string) => string) => (check(file), vault.process(file, change)),
-            trash: (file: TFile, system: boolean) => (check(file), vault.trash(file, system))
+            // To the trash the user has chosen in Obsidian's settings, never a hard delete unless that is their choice.
+            trash: (file: TFile) => (check(file), this.app.fileManager.trashFile(file))
         };
     }
     private readonly outsideTold = new Set<string>();
@@ -5373,11 +5371,9 @@ export default class AnnotatorPlugin extends Plugin {
         bitmap.close?.();
         return canvas;
     }
-    /** To the trash the user has chosen in Obsidian's settings, never a hard delete. */
+    /** To the trash the user has chosen in Obsidian's settings. */
     private async trash(file: TFile) {
-        const manager = this.app.fileManager as unknown as { trashFile?(file: TFile): Promise<void> } | undefined;
-        if (typeof manager?.trashFile === 'function') await manager.trashFile(file);
-        else await this.vaultWrite.trash(file, false);
+        await this.vaultWrite.trash(file);
     }
     /**
      * Put a just-deleted annotation back, with its comment, tags, colour and anchors. It returns to the end of the note
