@@ -31,7 +31,7 @@ function stage(fixture = 'numbered', { links = true, note = true, notes = {} } =
         this.append(el);
         return el;
     };
-    proto.createDiv = function (options) { return this.createEl('div', options); };
+    proto.createDiv = function (options) { return this.createEl('div', options); }; proto.createSpan = function (options) { return this.createEl('span', options); };
     proto.createSpan = function (options) { return this.createEl('span', options); };
     const files = new Map(), front = new Map(), listeners = [];
     const add = (path, frontmatter = {}) => { const file = new TFile(path); files.set(path, file); front.set(path, frontmatter); return file; };

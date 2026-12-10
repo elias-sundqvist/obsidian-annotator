@@ -688,7 +688,7 @@ export class AnnotationView extends ItemView {
                     'aria-controls': `${this.tabsId}-panel`
                 }
             });
-            button.createEl('span', { cls: 'annotator-tab-count', text: String(count) });
+            button.createSpan({ cls: 'annotator-tab-count', text: String(count) });
             const select = (next: Tab) => {
                 if (!current(button)) return;
                 this.tab = next;
@@ -737,10 +737,7 @@ export class AnnotationView extends ItemView {
                 cls: `annotator-ink-filter${this.notedOnly ? ' is-noted' : ''}`,
                 attr: { role: 'group', 'aria-label': 'Filter annotations' }
             });
-            setIcon(
-                filter.createEl('span', { cls: 'annotator-ink-filter-icon', attr: { 'aria-hidden': 'true' } }),
-                'filter'
-            );
+            setIcon(filter.createSpan({ cls: 'annotator-ink-filter-icon', attr: { 'aria-hidden': 'true' } }), 'filter');
             if (canNarrow) {
                 const on = this.notedOnly,
                     only = filter.createEl('button', {
@@ -788,7 +785,7 @@ export class AnnotationView extends ItemView {
                 cls: 'annotator-notice annotator-foreign',
                 attr: { role: 'status' }
             });
-            offer.createEl('span', {
+            offer.createSpan({
                 text: `This PDF holds ${foreign === 1 ? 'an annotation' : `${foreign} annotations`} made in another program.`
             });
             const take = offer.createEl('button', {
@@ -811,7 +808,7 @@ export class AnnotationView extends ItemView {
                 cls: 'annotator-notice annotator-uncovered',
                 attr: { role: 'status' }
             });
-            outside.createEl('span', { text: pages.message });
+            outside.createSpan({ text: pages.message });
             const make = outside.createEl('button', { text: 'New note for pages…', attr: { type: 'button' } });
             make.onclick = () => {
                 if (current(make)) void plugin.newRangeNote(file).catch(error => new Notice(String(error)));
@@ -835,7 +832,7 @@ export class AnnotationView extends ItemView {
                         cls: 'annotator-damaged-line',
                         attr: { type: 'button', 'aria-label': `Open the note at line ${item.line}` }
                     });
-                row.createEl('span', { text: item.message });
+                row.createSpan({ text: item.message });
                 open.onclick = () => {
                     if (current(open))
                         void plugin.openCollectionNoteAt(file, item.line).catch(error => new Notice(String(error)));
@@ -872,7 +869,7 @@ export class AnnotationView extends ItemView {
         }
         if (plugin.migrationHint) {
             const banner = this.contentEl.createDiv({ cls: 'annotator-notice' });
-            banner.createEl('span', { text: 'Updated from Annotator 0.2? Your notes work as they are.' });
+            banner.createSpan({ text: 'Updated from Annotator 0.2? Your notes work as they are.' });
             const check = banner.createEl('button', { text: 'Check', cls: 'annotator-text-button' });
             check.dataset.annotatorFocus = JSON.stringify(['', 'Check migration']);
             check.onclick = () => {
@@ -886,7 +883,7 @@ export class AnnotationView extends ItemView {
         const pendingDrafts = plugin.recoverableDrafts.length;
         if (pendingDrafts) {
             const banner = this.contentEl.createDiv({ cls: 'annotator-notice' });
-            banner.createEl('span', { text: `${plural(pendingDrafts, 'unfinished draft')} saved` });
+            banner.createSpan({ text: `${plural(pendingDrafts, 'unfinished draft')} saved` });
             const review = banner.createEl('button', { text: 'Review', cls: 'annotator-text-button' });
             review.dataset.annotatorFocus = JSON.stringify(['', 'Review drafts']);
             review.onclick = () => {
@@ -909,7 +906,7 @@ export class AnnotationView extends ItemView {
             // The passage is quoted as it will be marked: the style is among the tags being written.
             if (quote) card.dataset.annotatorStyle = styleOf({ tags: plugin.tags });
             const top = card.createDiv({ cls: 'annotator-editor-head' });
-            top.createEl('span', {
+            top.createSpan({
                 cls: 'annotator-editor-kind',
                 text: editing
                     ? 'Edit'
@@ -1069,7 +1066,7 @@ export class AnnotationView extends ItemView {
             const preview = rich ? null : format.createEl('button', { text: 'Preview', cls: 'annotator-text-button' });
 
             const tagRow = card.createDiv({ cls: 'annotator-tag-field' });
-            setIcon(tagRow.createEl('span', { cls: 'annotator-tag-icon' }), 'hash');
+            setIcon(tagRow.createSpan({ cls: 'annotator-tag-icon' }), 'hash');
             const tags = tagRow.createEl('input', {
                 type: 'text',
                 placeholder: 'Tags, separated by commas',
@@ -1159,7 +1156,7 @@ export class AnnotationView extends ItemView {
                 };
             }
             describe(
-                actions.createEl('span', {
+                actions.createSpan({
                     cls: 'annotator-editor-hint',
                     text: `${isMac(this.contentEl) ? '⌘' : 'Ctrl'} ↵`
                 }),
@@ -1453,10 +1450,10 @@ export class AnnotationView extends ItemView {
                         attr: { type: 'button', 'aria-label': `${place.label}: go there` }
                     });
                     setIcon(
-                        chip.createEl('span', { cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }),
+                        chip.createSpan({ cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }),
                         'map-pin'
                     );
-                    chip.createEl('span', { text: place.label });
+                    chip.createSpan({ text: place.label });
                     chip.onclick = () => {
                         if (current(chip)) plugin.openAnnotation(file!, annotation);
                     };
@@ -1469,11 +1466,8 @@ export class AnnotationView extends ItemView {
                     cls: 'annotator-card-area',
                     attr: { type: 'button', 'aria-label': `Picture${about ? `: ${about}` : ''}: go to it` }
                 });
-                setIcon(
-                    chip.createEl('span', { cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }),
-                    'image'
-                );
-                chip.createEl('span', { text: 'Picture' });
+                setIcon(chip.createSpan({ cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }), 'image');
+                chip.createSpan({ text: 'Picture' });
                 chip.onclick = () => {
                     if (current(chip)) plugin.openAnnotation(file!, annotation);
                 };
@@ -1493,10 +1487,10 @@ export class AnnotationView extends ItemView {
                     attr: { type: 'button', 'aria-label': `${what} on page ${region.page}: go to it` }
                 });
                 setIcon(
-                    chip.createEl('span', { cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }),
+                    chip.createSpan({ cls: 'annotator-card-area-icon', attr: { 'aria-hidden': 'true' } }),
                     drawing ? 'pencil' : typed ? 'type' : 'scan'
                 );
-                chip.createEl('span', { text: what });
+                chip.createSpan({ text: what });
                 chip.onclick = () => {
                     if (current(chip)) plugin.openAnnotation(file!, annotation);
                 };
@@ -1664,15 +1658,15 @@ export class AnnotationView extends ItemView {
                     !/^(Highlight restored|Picture restored|Chapter note|Chapter:|Reply|Page note|Page \d)/.test(status)
                 ) {
                     const line = card.createDiv({ cls: 'annotator-card-status' });
-                    setIcon(line.createEl('span', { cls: 'annotator-status-icon' }), 'unlink');
-                    line.createEl('span', { text: status });
+                    setIcon(line.createSpan({ cls: 'annotator-status-icon' }), 'unlink');
+                    line.createSpan({ text: status });
                 }
                 const foot = card.createDiv({ cls: 'annotator-card-foot' });
                 const meta = foot.createDiv({ cls: 'annotator-card-meta' });
                 const author = (annotation as { user_info?: { display_name?: unknown } }).user_info?.display_name;
                 const kind = annotation.references?.length ? 'Reply' : quote || region || figure ? '' : 'Page note';
                 const who = typeof author === 'string' && authors.size > 1 ? author : kind;
-                if (who) meta.createEl('span', { text: who });
+                if (who) meta.createSpan({ text: who });
                 const date = typeof annotation.created === 'string' ? new Date(annotation.created) : null;
                 if (date && !Number.isNaN(date.valueOf())) {
                     describe(
@@ -1689,7 +1683,7 @@ export class AnnotationView extends ItemView {
                         attr: { 'aria-label': `Change colour (${label})` }
                     });
                     recolor.dataset.annotatorFocus = JSON.stringify([annotation.id, 'Change colour']);
-                    recolor.createEl('span', { cls: 'annotator-ink-swatch' }).dataset.annotatorInk = inkOf(annotation);
+                    recolor.createSpan({ cls: 'annotator-ink-swatch' }).dataset.annotatorInk = inkOf(annotation);
                     recolor.onclick = event => {
                         event.stopPropagation();
                         if (!current(recolor)) return;
@@ -1775,7 +1769,7 @@ export class AnnotationView extends ItemView {
                     actions.addClass('is-confirming');
                     actions.setAttribute('role', 'group');
                     actions.setAttribute('aria-label', 'Confirm annotation deletion');
-                    actions.createEl('span', { text: 'Delete this annotation?' });
+                    actions.createSpan({ text: 'Delete this annotation?' });
                     const del = actions.createEl('button', { text: 'Delete', cls: 'mod-warning' });
                     del.onclick = () => {
                         if (!current(del)) return;
@@ -1853,8 +1847,8 @@ export class AnnotationView extends ItemView {
             if ('header' in row) {
                 const section = sections.get(row.header);
                 const header = list.createDiv({ cls: 'annotator-group', attr: { role: 'heading', 'aria-level': '3' } });
-                header.createEl('span', { cls: 'annotator-group-label', text: section?.label || 'Not located' });
-                if (section) header.createEl('span', { cls: 'annotator-group-count', text: String(section.count) });
+                header.createSpan({ cls: 'annotator-group-label', text: section?.label || 'Not located' });
+                if (section) header.createSpan({ cls: 'annotator-group-count', text: String(section.count) });
             } else {
                 const thread = shown.get(row.card);
                 if (thread) renderThread(thread);
@@ -1903,7 +1897,7 @@ export class AnnotationView extends ItemView {
         if (!composerPlaced) this.dropRich();
         if (this.query && visible.length) {
             const tally = list.createDiv({ cls: 'annotator-group annotator-result-count', attr: { role: 'status' } });
-            tally.createEl('span', {
+            tally.createSpan({
                 cls: 'annotator-group-label',
                 text: `${plural(visible.length, 'result')} in annotations and page notes`
             });
@@ -2127,19 +2121,19 @@ export class AnnotationView extends ItemView {
         }
         empty.createDiv({ cls: 'annotator-empty-title', text: 'Select text to highlight it' });
         const hint = empty.createDiv({ cls: 'annotator-empty-hint' });
-        hint.createEl('span', {
+        hint.createSpan({
             text: 'Pick a colour from the bar that appears, or choose Note to write about the passage. From the keyboard: '
         });
         // The keys chosen under "Keys on a selection", as the bar's keys are named.
         const keys = this.plugin.selectionKeys;
         hint.createEl('kbd', { text: keyLabel(keys.mark) });
-        hint.createEl('span', { text: ' to highlight, ' });
+        hint.createSpan({ text: ' to highlight, ' });
         hint.createEl('kbd', { text: keyLabel(keys.note) });
-        hint.createEl('span', { text: ' to add a note, or ' });
+        hint.createSpan({ text: ' to add a note, or ' });
         hint.createEl('kbd', { text: '1' });
-        hint.createEl('span', { text: '–' });
+        hint.createSpan({ text: '–' });
         hint.createEl('kbd', { text: '6' });
-        hint.createEl('span', { text: ' for a colour.' });
+        hint.createSpan({ text: ' for a colour.' });
         // Some pages of this PDF are pictures of pages: say so, and offer to have their words read.
         const scanned = file ? this.plugin.scannedPages(file) : 0;
         if (file && scanned) {

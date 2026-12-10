@@ -160,12 +160,12 @@ export class EpubView extends FileView {
                 item = list.createEl('li'),
                 button = item.createEl('button', { cls: 'annotator-book-contents-entry', attr: { type: 'button' } });
             button.style.setProperty('--annotator-contents-depth', String(entry.depth || 0));
-            button.createEl('span', { cls: 'annotator-book-contents-title', text: entry.title });
+            button.createSpan({ cls: 'annotator-book-contents-title', text: entry.title });
             // A chapter's annotations are counted once, on its first entry.
             const count = counted.has(chapter) ? 0 : counts.get(chapter) || 0;
             counted.add(chapter);
             if (count) {
-                button.createEl('span', {
+                button.createSpan({
                     cls: 'annotator-book-contents-count',
                     text: String(count),
                     attr: { 'aria-hidden': 'true' }
@@ -285,7 +285,7 @@ export class EpubView extends FileView {
             this.statusEl = this.contentEl.createEl('p', { attr: { role: 'status' } });
             // The percentage changes with every scroll, so it is not part of the status that is announced.
             this.chapterLengths = null;
-            this.percentEl = this.contentEl.createEl('span', {
+            this.percentEl = this.contentEl.createSpan({
                 cls: 'annotator-book-percent',
                 attr: { 'aria-hidden': 'true' }
             });
@@ -560,7 +560,7 @@ export class EpubView extends FileView {
             this.releasePanel = null;
         };
         const page = panel.createDiv({ cls: 'annotator-book-page' });
-        page.createEl('span', { text: 'Page colour', cls: 'annotator-book-label' });
+        page.createSpan({ text: 'Page colour', cls: 'annotator-book-label' });
         this.themes = themeChooser(
             this.contentEl.ownerDocument,
             () => this.callbacks.preferences().theme,
@@ -571,18 +571,18 @@ export class EpubView extends FileView {
         page.appendChild(this.themes.el);
         const preferences = panel.createDiv({ cls: 'annotator-book-preferences' });
         const size = preferences.createEl('label');
-        size.createEl('span', { text: 'Text size' });
+        size.createSpan({ text: 'Text size' });
         this.font = size.createEl('input', {
             type: 'range',
             attr: { min: '50', max: '200', step: '5', 'aria-label': 'Text size' }
         });
-        this.fontValue = size.createEl('span', { cls: 'annotator-book-value', attr: { 'aria-hidden': 'true' } });
+        this.fontValue = size.createSpan({ cls: 'annotator-book-value', attr: { 'aria-hidden': 'true' } });
         this.font.oninput = () => {
             if (this.fontValue) this.fontValue.setText(`${this.font.value}%`);
             void this.callbacks.setPreferences({ ...this.callbacks.preferences(), fontSize: Number(this.font.value) });
         };
         const mode = preferences.createEl('label');
-        mode.createEl('span', { text: 'Layout' });
+        mode.createSpan({ text: 'Layout' });
         this.mode = mode.createEl('select', { attr: { 'aria-label': 'Layout' } });
         this.mode.createEl('option', { value: 'scroll', text: 'Scroll' });
         this.mode.createEl('option', { value: 'pagination', text: 'Pages' });
@@ -601,7 +601,7 @@ export class EpubView extends FileView {
             options: readonly (readonly [string, string])[]
         ) => {
             const row = preferences.createEl('label', { cls: 'annotator-book-type' });
-            row.createEl('span', { text: label });
+            row.createSpan({ text: label });
             const select = row.createEl('select', { attr: { 'aria-label': name } });
             for (const [value, text] of options) select.createEl('option', { value, text });
             select.onchange = () => {
@@ -632,7 +632,7 @@ export class EpubView extends FileView {
             ['wide', 'Wide']
         ]);
         const flush = preferences.createEl('label', { cls: 'annotator-book-type annotator-book-justify' });
-        flush.createEl('span', { text: 'Justify' });
+        flush.createSpan({ text: 'Justify' });
         this.justify = flush.createEl('input', { type: 'checkbox', attr: { 'aria-label': 'Justify paragraphs' } });
         this.justify.onchange = () => {
             void this.callbacks.setPreferences({ ...this.callbacks.preferences(), justify: this.justify.checked });
@@ -640,7 +640,7 @@ export class EpubView extends FileView {
         this.typeControls.push(this.justify);
         const publisher = preferences.createEl('label');
         publisher.hidden = true;
-        publisher.createEl('span', { text: 'Publisher style' });
+        publisher.createSpan({ text: 'Publisher style' });
         this.publisherStyleControl = publisher.createEl('select', { attr: { 'aria-label': 'Publisher style' } });
         this.publisherStyleControl.onchange = () => {
             // Read before the place is measured: measuring may name the chapter in view again, and with it this control.
@@ -1989,9 +1989,9 @@ export class EpubView extends FileView {
                 }
                 const row = items.createEl('li'),
                     button = row.createEl('button', { cls: 'annotator-book-find-result', attr: { type: 'button' } });
-                button.createEl('span', { text: item.before });
+                button.createSpan({ text: item.before });
                 button.createEl('mark', { text: item.match });
-                button.createEl('span', { text: item.after });
+                button.createSpan({ text: item.after });
                 button.onclick = () => {
                     void (async () => {
                         if (item.chapter !== this.chapter) await this.showChapter(item.chapter);
@@ -2187,7 +2187,7 @@ export class EpubView extends FileView {
             resolver = this.resolver,
             file = this.file.path;
         const hint = this.contentEl.createDiv({ cls: 'annotator-area-hint annotator-figure-hint' });
-        const words = hint.createEl('span', { attr: { role: 'status' } }),
+        const words = hint.createSpan({ attr: { role: 'status' } }),
             cancel = hint.createEl('button', { text: 'Cancel', attr: { type: 'button' } });
         // The pictures on screen now: what a rendered element shows in the book, by chapter.
         const choices = () => {

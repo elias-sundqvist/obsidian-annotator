@@ -234,11 +234,8 @@ export class VideoView extends FileView {
                 cls: `annotator-video-tool ${cls}`,
                 attr: { 'aria-label': text }
             });
-            setIcon(
-                button.createEl('span', { cls: 'annotator-video-tool-icon', attr: { 'aria-hidden': 'true' } }),
-                icon
-            );
-            button.createEl('span', { cls: 'annotator-video-tool-label', text });
+            setIcon(button.createSpan({ cls: 'annotator-video-tool-icon', attr: { 'aria-hidden': 'true' } }), icon);
+            button.createSpan({ cls: 'annotator-video-tool-label', text });
             return button;
         };
         const raw = tool('Open Markdown', 'file-text', 'clickable-icon is-icon');
@@ -445,11 +442,8 @@ export class VideoView extends FileView {
             if (!composingSearch && !(event as InputEvent).isComposing) updateSearch();
         };
         const create = controls.createEl('button', { cls: 'annotator-video-new' });
-        setIcon(
-            create.createEl('span', { cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
-            'plus'
-        );
-        create.createEl('span', { text: 'New annotation' });
+        setIcon(create.createSpan({ cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }), 'plus');
+        create.createSpan({ text: 'New annotation' });
         this.createButton = create;
         create.disabled = true;
         create.onclick = () => this.begin();
@@ -678,13 +672,13 @@ export class VideoView extends FileView {
                 each.setAttribute('aria-label', `${label} (${hint})`);
                 try {
                     setIcon(
-                        each.createEl('span', { cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
+                        each.createSpan({ cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
                         icon
                     );
                 } catch {
                     /* The words say it. */
                 }
-                each.createEl('span', { text: label });
+                each.createSpan({ text: label });
                 // The press must not take the selection away before the action reads it.
                 each.onpointerdown = event => event.preventDefault();
                 each.onmousedown = event => event.preventDefault();
@@ -864,7 +858,7 @@ export class VideoView extends FileView {
             time.onclick = () => {
                 if (current()) void this.goToTimestamp(cue.start);
             };
-            const text = row.createEl('span', {
+            const text = row.createSpan({
                 text: cue.text,
                 attr: { 'data-transcript-cue': String(index), tabindex: '-1', role: 'button' }
             });
@@ -994,9 +988,9 @@ export class VideoView extends FileView {
             };
         }
         const ends = timeline.createDiv({ cls: 'annotator-video-track-ends', attr: { 'aria-hidden': 'true' } });
-        this.clockLabel = ends.createEl('span', { text: clock(this.playheadAt || 0) });
-        ends.createEl('span', { text: `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` });
-        ends.createEl('span', { text: clock(extent) });
+        this.clockLabel = ends.createSpan({ text: clock(this.playheadAt || 0) });
+        ends.createSpan({ text: `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` });
+        ends.createSpan({ text: clock(extent) });
         // Anywhere on the track is a place in the video.
         track.onclick = event => {
             if (event.target !== track) return;
@@ -1598,7 +1592,7 @@ export class VideoView extends FileView {
         const field = (label: string, key: 'title' | 'time' | 'comment') => {
             // The control's name is the full label; what is shown beside it is short.
             const wrapper = this.editor.createEl('label', { cls: `annotator-video-field is-${key}` }),
-                caption = wrapper.createEl('span', {
+                caption = wrapper.createSpan({
                     text: key === 'time' ? 'Time (s)' : key === 'comment' ? 'Note' : label
                 });
             // The note is written in the host's own Live Preview editor where there is one: links, tags and formatting as in any note.
@@ -1726,7 +1720,7 @@ export class VideoView extends FileView {
         if (!draft.original && this.composerSlot?.contains(this.editor)) {
             const pause = this.editor.createEl('label', { cls: 'annotator-video-pause' }),
                 box = pause.createEl('input', { type: 'checkbox' });
-            pause.createEl('span', { text: 'Pause while writing' });
+            pause.createSpan({ text: 'Pause while writing' });
             box.checked = this.pauseWhileWriting;
             box.onchange = () => {
                 this.pauseWhileWriting = box.checked;
@@ -1877,10 +1871,10 @@ export class VideoView extends FileView {
             const action = (text: string, icon: string) => {
                 const button = card.createEl('button', { cls: 'annotator-video-action', attr: { 'aria-label': text } });
                 setIcon(
-                    button.createEl('span', { cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
+                    button.createSpan({ cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
                     icon
                 );
-                button.createEl('span', { cls: 'annotator-video-action-label', text });
+                button.createSpan({ cls: 'annotator-video-action-label', text });
                 return button;
             };
             const edit = action('Edit', 'pencil');
@@ -1913,13 +1907,13 @@ export class VideoView extends FileView {
                     remove.classList.remove('is-confirming');
                     remove.empty();
                     setIcon(
-                        remove.createEl('span', {
+                        remove.createSpan({
                             cls: 'annotator-video-action-icon',
                             attr: { 'aria-hidden': 'true' }
                         }),
                         'trash-2'
                     );
-                    remove.createEl('span', { cls: 'annotator-video-action-label', text: 'Delete' });
+                    remove.createSpan({ cls: 'annotator-video-action-label', text: 'Delete' });
                     cancel.remove();
                     remove.focus();
                 };

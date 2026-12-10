@@ -10100,7 +10100,7 @@ class NativeSettings extends PluginSettingTab {
                     .onChange(value => save(plugin.setInkLabel(ink, value)))
             );
             setting.settingEl.addClass('annotator-ink-setting');
-            const swatch = setting.nameEl.createEl('span', { cls: 'annotator-ink-swatch' });
+            const swatch = setting.nameEl.createSpan({ cls: 'annotator-ink-swatch' });
             swatch.dataset.annotatorInk = ink;
             setting.nameEl.prepend(swatch);
         }
@@ -10565,7 +10565,7 @@ class NativeSettings extends PluginSettingTab {
             const setting = new Setting(root).setName(SELECTION_KEY_LABELS[name]);
             setting.settingEl.addClass('annotator-key-setting');
             // Why a key typed here is not taken, said where the setting is described and read out as it changes.
-            const said = setting.descEl.createEl('span', { cls: 'annotator-key-problem', attr: { role: 'status' } });
+            const said = setting.descEl.createSpan({ cls: 'annotator-key-problem', attr: { role: 'status' } });
             setting.addText(control => {
                 const input = control.inputEl;
                 const show = (problem: string | null) => {

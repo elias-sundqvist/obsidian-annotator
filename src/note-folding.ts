@@ -19,7 +19,7 @@ class DataChip extends WidgetType {
         return true;
     }
     toDOM() {
-        const chip = document.createElement('span');
+        const chip = createSpan();
         chip.className = 'annotator-folded-data';
         chip.setAttribute('aria-label', 'Annotation data, folded. Click to show it.');
         chip.textContent = '⋯';

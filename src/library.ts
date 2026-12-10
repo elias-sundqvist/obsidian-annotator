@@ -187,8 +187,7 @@ export class LibrarySwitcher extends FuzzySuggestModal<LibraryEntry> {
         content.createDiv({ cls: `suggestion-note${entry.problem ? ' annotator-library-problem' : ''}`, text: detail });
         if (entry.inks.length) {
             const inks = el.createDiv({ cls: 'suggestion-aux annotator-library-inks' });
-            for (const ink of entry.inks)
-                inks.createEl('span', { cls: 'annotator-ink-swatch' }).dataset.annotatorInk = ink;
+            for (const ink of entry.inks) inks.createSpan({ cls: 'annotator-ink-swatch' }).dataset.annotatorInk = ink;
         }
     }
     onChooseItem(entry: LibraryEntry) {
@@ -230,10 +229,10 @@ export class MigrationModal extends Modal {
                     cls: `annotator-migration-verdict${broken.length ? ' has-problems' : ''}`
                 });
                 setIcon(
-                    verdict.createEl('span', { cls: 'annotator-migration-verdict-icon' }),
+                    verdict.createSpan({ cls: 'annotator-migration-verdict-icon' }),
                     broken.length ? 'alert-triangle' : 'check-circle-2'
                 );
-                verdict.createEl('span', {
+                verdict.createSpan({
                     text: !entries.length
                         ? 'No annotation notes yet. Open a PDF or a book and select some text to begin.'
                         : broken.length

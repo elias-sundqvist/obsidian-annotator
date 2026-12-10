@@ -139,7 +139,7 @@ export class FloatingComposer {
                 attr: { role: 'dialog', 'aria-label': model.kind }
             }));
         const head = root.createDiv({ cls: 'annotator-floating-head' });
-        const kind = head.createEl('span', { cls: 'annotator-editor-kind', text: model.kind });
+        const kind = head.createSpan({ cls: 'annotator-editor-kind', text: model.kind });
         kind.id = `annotator-floating-kind-${Date.now().toString(36)}`;
         const inks = head.createDiv({
             cls: 'annotator-editor-inks',
@@ -167,7 +167,7 @@ export class FloatingComposer {
         root.appendChild(editor.el);
         editor.labelledBy(kind.id);
         const tagRow = root.createDiv({ cls: 'annotator-tag-field' });
-        setIcon(tagRow.createEl('span', { cls: 'annotator-tag-icon' }), 'hash');
+        setIcon(tagRow.createSpan({ cls: 'annotator-tag-icon' }), 'hash');
         this.tags = tagRow.createEl('input', {
             type: 'text',
             placeholder: 'Tags, separated by commas',
@@ -190,7 +190,7 @@ export class FloatingComposer {
         const cancel = actions.createEl('button', { text: 'Cancel' });
         cancel.onclick = () => model.dismiss();
         if (!model.mobile)
-            actions.createEl('span', {
+            actions.createSpan({
                 cls: 'annotator-editor-hint',
                 text: `${/Mac|iPhone|iPad/.test(document.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
             });

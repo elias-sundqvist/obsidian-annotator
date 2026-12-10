@@ -44,7 +44,7 @@ export class QuoteModal extends Modal {
         });
         if (this.own) {
             const original = this.contentEl.createDiv({ cls: 'annotator-quote-original' });
-            original.createEl('div', { cls: 'setting-item-description', text: 'In the source' });
+            original.createDiv({ cls: 'setting-item-description', text: 'In the source' });
             original.createEl('blockquote', { text: this.source, attr: { dir: 'auto' } });
         }
         const buttons = this.contentEl.createDiv({ cls: 'modal-button-container' });

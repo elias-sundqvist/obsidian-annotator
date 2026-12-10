@@ -2051,7 +2051,7 @@ export class NativePdf {
         mark.removeAttribute('data-tooltip-delay');
         mark.setAttribute('aria-label', words ? noteGist(words) : 'Empty text box');
         mark.setAttribute('aria-description', `Text box on page ${area.page}: press Enter to type in it`);
-        const shown = mark.createEl('span', { cls: 'annotator-text-box-words', attr: { dir: 'auto' } });
+        const shown = mark.createSpan({ cls: 'annotator-text-box-words', attr: { dir: 'auto' } });
         shown.textContent = words;
         mark.classList.toggle('is-empty', !words);
         mark.addEventListener('dblclick', event => {
@@ -2136,7 +2136,7 @@ export class NativePdf {
         mark.dataset.annotatorSize = typed.size;
         mark.style.setProperty('--annotator-box-points', String(TEXT_POINTS[typed.size]));
         textBoxPlace(mark, typed.area);
-        mark.createEl('span', { cls: 'annotator-text-box-words', attr: { dir: 'auto' } });
+        mark.createSpan({ cls: 'annotator-text-box-words', attr: { dir: 'auto' } });
         this.showTypedWords();
     }
     /** Called when the reader changed a saved drawing: moved it, erased from it, added to it, gave it another ink. Nothing left of it means it is to be deleted. */
@@ -2635,7 +2635,7 @@ export class NativePdf {
             cls: 'annotator-area-hint annotator-draw-bar',
             attr: { role: 'toolbar', 'aria-label': 'Drawing' }
         });
-        const words = bar.createEl('span', { cls: 'annotator-draw-words' });
+        const words = bar.createSpan({ cls: 'annotator-draw-words' });
         words.setAttribute('role', 'status');
         words.textContent = 'Draw on the page.';
         const inks = bar.createDiv({ cls: 'annotator-draw-inks', attr: { role: 'radiogroup', 'aria-label': 'Ink' } }),
@@ -2666,7 +2666,7 @@ export class NativePdf {
                 cls: 'annotator-draw-pen',
                 attr: { type: 'button', role: 'radio', 'aria-label': ['Fine line', 'Medium line', 'Bold line'][index] }
             });
-            button.createEl('span', { attr: { 'aria-hidden': 'true' } }).style.height = `${[1.5, 3, 5.5][index]}px`;
+            button.createSpan({ attr: { 'aria-hidden': 'true' } }).style.height = `${[1.5, 3, 5.5][index]}px`;
             button.onclick = () => {
                 pen = size;
                 refresh();
@@ -3226,7 +3226,7 @@ export class NativePdf {
                 cls: 'annotator-area-hint annotator-scan-strip',
                 attr: { role: 'status' }
             });
-            strip.createEl('span');
+            strip.createSpan();
             const button = strip.createEl('button', { text: 'Stop', attr: { type: 'button' } });
             button.onclick = () => {
                 button.disabled = true;
@@ -3320,7 +3320,7 @@ export class NativePdf {
         });
         // A phone has no Enter key to offer.
         const touchOnly = document.body.classList.contains('is-mobile');
-        const words = hint.createEl('span');
+        const words = hint.createSpan();
         const opening = text
             ? touchOnly
                 ? 'Tap where the words go, or drag to set the width of the box.'
@@ -3346,7 +3346,7 @@ export class NativePdf {
                         'data-size': each
                     }
                 });
-                button.createEl('span', { attr: { 'aria-hidden': 'true' } }).textContent = 'A';
+                button.createSpan({ attr: { 'aria-hidden': 'true' } }).textContent = 'A';
                 button.onclick = () => {
                     size = each;
                     for (const other of sizes) other.setAttribute('aria-pressed', String(other.dataset.size === each));

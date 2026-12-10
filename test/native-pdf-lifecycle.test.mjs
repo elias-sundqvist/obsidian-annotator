@@ -6,7 +6,7 @@ function host(document,memory) {
  const dom=new JSDOM('<div id="root"></div>',{pretendToBeVisual:true}),win=dom.window,root=win.document.querySelector('#root'),frames=new Map();let serial=0;
  win.requestAnimationFrame=fn=>{frames.set(++serial,fn);return serial;};win.cancelAnimationFrame=id=>frames.delete(id);
  win.ResizeObserver=class {observe(){}unobserve(){}disconnect(){}};
- win.HTMLElement.prototype.createDiv=function(options){return this.createEl('div',options);};
+ win.HTMLElement.prototype.createDiv=function(options){return this.createEl('div',options);};win.HTMLElement.prototype.createSpan=function(options){return this.createEl('span',options);};
  win.HTMLElement.prototype.createEl=function(tag,{cls,attr={}}={}){const node=win.document.createElement(tag);if(cls)node.className=cls;for(const [key,value]of Object.entries(attr))node.setAttribute(key,value);this.append(node);return node;};
  const rect={left:0,top:0,width:100,height:100,right:100,bottom:100};win.HTMLElement.prototype.getBoundingClientRect=()=>rect;win.Range.prototype.getClientRects=()=>[{...rect,left:10,top:20,width:30,height:5}];
  const viewer={pdfDocument:document,currentPageNumber:1},view={contentEl:root,file:{path:'test.pdf',stat:{mtime:1,size:20}},viewer:{child:{pdfViewer:{pdfViewer:viewer}}}};
@@ -863,7 +863,7 @@ test('the tab\'s header has a button for text boxes beside marking an area and d
   const dom=new JSDOM('<div id="root"></div>',{pretendToBeVisual:true}),win=dom.window,root=win.document.querySelector('#root'),actions=[];
   if(phone)win.document.body.classList.add('is-mobile','is-phone');
   win.requestAnimationFrame=()=>0;win.cancelAnimationFrame=()=>{};win.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};
-  win.HTMLElement.prototype.createDiv=function(options){return this.createEl('div',options);};
+  win.HTMLElement.prototype.createDiv=function(options){return this.createEl('div',options);};win.HTMLElement.prototype.createSpan=function(options){return this.createEl('span',options);};
   win.HTMLElement.prototype.createEl=function(tag,{cls,attr={}}={}){const node=win.document.createElement(tag);if(cls)node.className=cls;for(const [key,value]of Object.entries(attr))node.setAttribute(key,value);this.append(node);return node;};
   const view={contentEl:root,file:{path:'test.pdf',stat:{mtime:1,size:20}},viewer:{child:{pdfViewer:{pdfViewer:{pdfDocument:document(),currentPageNumber:1}}}},addAction(icon,title,run){const button=win.document.createElement('button');button.setAttribute('aria-label',title);button.onclick=run;win.document.body.append(button);actions.push([icon,title,button]);return button;}};
   const adapter=new NativePdf(view,()=>{},()=>{},()=>{},undefined,()=>({}),()=>{});
