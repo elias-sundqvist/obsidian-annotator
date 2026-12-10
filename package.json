@@ -48,7 +48,7 @@
     "pako": "1.0.11",
     "tesseract-wasm": "0.11.0"
   },
-  "description": "Read and annotate PDFs, EPUB books, web pages and videos in Obsidian. Highlights, notes, areas and drawings are kept as Markdown in your vault.",
+  "description": "Read and annotate PDFs, EPUB books, web pages and videos. Highlights, notes, areas and drawings are kept as Markdown in your vault.",
   "license": "AGPL-3.0",
   "browserslist": [
     "chrome >= 91",
