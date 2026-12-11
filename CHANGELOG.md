@@ -3,6 +3,24 @@
 What changed for someone using Annotator. How to use each thing is in
 [README.md](README.md).
 
+## 0.3.10 (2026-12-11)
+
+- **Chinese text recognition lines up.** In a recognised scanned PDF, a
+  highlight over Chinese now covers the characters it was made on, and
+  Chinese punctuation (·, —, quotation marks, …) stays with its sentence
+  instead of breaking it. Thanks again to @Vikin-A1l!
+- **Annotator meets Obsidian's new review.** Obsidian's automated review of
+  community plugins found things to change in 0.3.4–0.3.9, so Annotator was
+  missing from the plugin directory. Nothing changes in how you use it, apart
+  from one small thing: turning Annotator off or updating it leaves its open
+  tabs where they are, and they come back when it is on again.
+- **What Annotator reaches outside your vault** is now in the README: the
+  network, files and programs it uses on the desktop, the clipboard, and
+  when.
+- A release now has only the three files Obsidian installs, with an
+  attestation of where they were built. The licences of the code Annotator
+  bundles are at the end of `main.js`.
+
 ## 0.3.9 (2026-12-02)
 
 - **Annotator loads beside another EPUB plugin.** 0.3.8 did not load at all
