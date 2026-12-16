@@ -21,10 +21,7 @@ export default defineConfig([
         files: ['src/**/*.ts'],
         rules: {
             // A name that begins with an underscore says it is not used on purpose (a value taken out of a pattern to drop it).
-            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
-            // Obsidian 1.13's declarative settings would redraw the settings tab, which is drawn by hand
-            // and in groups that open and close, and it needs 1.13's own typings; the plugin supports 1.11.4.
-            'obsidianmd/settings-tab/prefer-setting-definitions': 'off'
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }]
         }
     },
     prettier
