@@ -160,7 +160,7 @@ function textBoxPlace(mark: HTMLElement, area: PageArea) {
     mark.style.left = `${area.x / 100}%`;
     mark.style.top = `${area.y / 100}%`;
     mark.style.width = `${area.w / 100}%`;
-    mark.style.height = '';
+    mark.setCssStyles({ height: '' });
     mark.style.minHeight = `${area.h / 100}%`;
     mark.style.maxHeight = `${(10000 - area.y) / 100}%`;
 }

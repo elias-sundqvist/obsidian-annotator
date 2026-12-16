@@ -440,7 +440,7 @@ export class VideoView extends FileView {
             updateSearch();
         });
         search.oninput = event => {
-            if (!composingSearch && !(event as InputEvent).isComposing) updateSearch();
+            if (!composingSearch && !('isComposing' in event && event.isComposing)) updateSearch();
         };
         const create = controls.createEl('button', { cls: 'annotator-video-new' });
         setIcon(create.createSpan({ cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }), 'plus');
@@ -569,7 +569,7 @@ export class VideoView extends FileView {
             updateSearch();
         });
         search.oninput = event => {
-            if (!composingSearch && !(event as InputEvent).isComposing) updateSearch();
+            if (!composingSearch && !('isComposing' in event && event.isComposing)) updateSearch();
         };
         this.followControl = reading.createEl('button', { text: 'Follow playback', attr: { 'aria-pressed': 'false' } });
         this.followControl.onclick = () => {
