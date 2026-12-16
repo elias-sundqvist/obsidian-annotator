@@ -145,8 +145,11 @@ const bundledLicences = [
 ];
 const licenceFooter = '/*! Annotator is licensed under the GNU AGPLv3. It bundles the following, each under its own licence.\n' +
     (await Promise.all(bundledLicences.map(async ([name, file]) => `\n--- ${name} ---\n\n${(await readFile(file, 'utf8')).replaceAll('*/', '* /').trim()}\n`))).join('') + '*/';
+// `import('fs')` in the source is written out as a `require('fs')` made when that line is reached: Obsidian hands a plugin
+// Electron's `require`, and a bare `import('fs')` finds nothing in its window. On a phone the line is never reached.
+const requireOnDemand = { 'dynamic-import': false };
 await build({ entryPoints: [`${SRC}/main.ts`], outfile: 'dist/main.js', bundle: true, footer: { js: licenceFooter },
-    format: 'cjs', platform: 'browser', target: 'es2022', external: ['obsidian', '@codemirror/state', '@codemirror/view', 'fs', 'child_process'], nodePaths: [path.resolve('node_modules')],
+    format: 'cjs', platform: 'browser', target: 'es2022', supported: requireOnDemand, external: ['obsidian', '@codemirror/state', '@codemirror/view', 'fs', 'child_process'], nodePaths: [path.resolve('node_modules')],
     plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource], minify: true, metafile: true }).then(async result => {
     const forbidden = Object.keys(result.metafile.inputs).filter(file => /^test\//.test(file));
     if (forbidden.length) throw new Error(`The plugin's bundle includes test code: ${forbidden.join(', ')}`);
@@ -178,7 +181,7 @@ const browserGlobal = { js: 'globalThis.window ??= globalThis;' };
     }
 }
 await build({ banner: browserGlobal, entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
-await build({ banner: browserGlobal, entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.cjs`, bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
+await build({ banner: browserGlobal, entryPoints: [`${SUPPORT}/plugin.ts`], outfile: `${OUT}/plugin-boundary.cjs`, bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', supported: requireOnDemand, alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 await build({ banner: browserGlobal, entryPoints: [`${SRC}/epub.ts`], outfile: `${OUT}/epub-lifecycle.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, external: ['fs', 'child_process'], nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 await build({ banner: browserGlobal, entryPoints: [`${SUPPORT}/video-view.ts`], outfile: `${OUT}/video-view.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', alias: { obsidian: path.resolve(`${SUPPORT}/obsidian.ts`) }, nodePaths: [path.resolve('node_modules')], plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });
 await build({ banner: browserGlobal, entryPoints: [`${SRC}/video-codec.ts`], outfile: `${OUT}/video-codec.mjs`, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', plugins: [bendPlugin, logicPlugin, scanPlugin, jszipFromSource] });

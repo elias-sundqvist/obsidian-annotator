@@ -2969,7 +2969,7 @@ export default class AnnotatorPlugin extends Plugin {
             if (!base) return;
             const other = base === base.toUpperCase() ? base.toLowerCase() : base.toUpperCase();
             if (other === base) return;
-            const files = this.desktopFileSystem(),
+            const files = await this.desktopFileSystem(),
                 [here, there] = await Promise.all([files.stat(base), files.stat(other)]);
             this.foldVaultCase = here.ino === there.ino && here.dev === there.dev;
         } catch {
@@ -8299,18 +8299,18 @@ export default class AnnotatorPlugin extends Plugin {
         return installPlace(host?.platform || '', host?.env || {});
     }
     /** The file system, as the settings look at whether the app is there. Replaceable (tests). */
-    openWithFiles(): InstallFiles {
+    openWithFiles(): Promise<InstallFiles> {
         return this.desktopFileSystem();
     }
     /**
      * What the Install and Uninstall buttons work with: the file system, and Node's `execFile` (no shell; a program by
      * its path and a list of arguments), loaded only when a button is pressed. Replaceable (tests).
      */
-    openWithTools(): InstallTools {
-        if (!Platform.isDesktopApp) throw new Error('"Open with Annotator" is installed from the desktop app only.');
-        const { execFile } = require('child_process') as typeof import('node:child_process');
+    async openWithTools(): Promise<InstallTools> {
+        if (!Platform.isDesktop) throw new Error('"Open with Annotator" is installed from the desktop app only.');
+        const { execFile } = await import('child_process');
         return {
-            files: this.openWithFiles(),
+            files: await this.openWithFiles(),
             run: (program, args) =>
                 new Promise((resolve, reject) => {
                     execFile(
@@ -8332,20 +8332,20 @@ export default class AnnotatorPlugin extends Plugin {
         const place = this.openWithPlace(),
             key = this.openDeviceState().key;
         if (!place) return null;
-        return installState(place, { vault: this.openVaultName(), key: key || '' }, this.openWithFiles());
+        return installState(place, { vault: this.openVaultName(), key: key || '' }, await this.openWithFiles());
     }
     /** Install: what the recipe for this computer does, for this vault and key (made first if there is none). */
     async installOpenWith(): Promise<void> {
         const place = this.openWithPlace();
         if (!place) throw new Error('Open with Annotator cannot be installed here.');
         const key = this.openDeviceState().key || this.newOpenKey();
-        await install(place, { vault: this.openVaultName(), key }, this.openWithTools());
+        await install(place, { vault: this.openVaultName(), key }, await this.openWithTools());
     }
     /** Uninstall: takes away what Install made, and only that. The key stays. */
     async uninstallOpenWith(): Promise<void> {
         const place = this.openWithPlace();
         if (!place) throw new Error('Open with Annotator cannot be installed here.');
-        await uninstall(place, this.openWithTools());
+        await uninstall(place, await this.openWithTools());
     }
     /** The vault as an address names it: its ID where Obsidian finds vaults by ID (a computer), else its name. */
     openVaultName(): string {
@@ -8787,7 +8787,7 @@ export default class AnnotatorPlugin extends Plugin {
             const adapter = this.app.vault.adapter as typeof this.app.vault.adapter & { getBasePath?: () => string },
                 base = adapter.getBasePath?.();
             if (!base) return null;
-            const files = this.desktopFileSystem(),
+            const files = await this.desktopFileSystem(),
                 [root, real] = await Promise.all([files.realpath(base), files.realpath(path)]),
                 again = localTarget(real, root);
             return again?.vaultPath ? this.vaultFileAt(again.vaultPath) : null;
@@ -8853,7 +8853,7 @@ export default class AnnotatorPlugin extends Plugin {
     /** The copy is what is shown. If the file outside has plainly changed since, that is said, with what takes the change in. */
     private async sayIfChanged(path: string, copy: TFile) {
         try {
-            const now = await this.desktopFileSystem().stat(path);
+            const now = await (await this.desktopFileSystem()).stat(path);
             if (now.isFile() && now.size !== copy.stat.size)
                 new Notice(
                     'This file has changed since it was copied into the vault. The copy is shown. "Refresh cached PDF or EPUB" in the command palette takes the new version in.',
@@ -9047,7 +9047,7 @@ export default class AnnotatorPlugin extends Plugin {
     /** The key of the file a path leads to, links followed; the key as given when that cannot be asked. */
     private async realKey(key: string): Promise<string> {
         try {
-            return externalKey(await this.desktopFileSystem().realpath(externalPath(key)));
+            return externalKey(await (await this.desktopFileSystem()).realpath(externalPath(key)));
         } catch {
             return key;
         }
@@ -9060,7 +9060,7 @@ export default class AnnotatorPlugin extends Plugin {
             local.uri,
             (kind === 'pdf' ? 128 : 64) * 1024 * 1024,
             Platform.isWin,
-            this.desktopFileSystem()
+            await this.desktopFileSystem()
         );
     }
     /** Where web sources read where they are are downloaded to on this computer, outside every vault. Replaceable (tests). */
@@ -9105,7 +9105,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (!root) throw new Error("This computer's folder for caches is not known, so the file cannot be downloaded.");
         const path = cachePath(root, await digest(url), await digest(bytes), cacheFileName(url, kind));
         if (!inCache(root, path)) throw new Error('A download is kept only in the cache.');
-        const files = this.desktopFileSystem(),
+        const files = await this.desktopFileSystem(),
             folder = path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')));
         let there = false;
         try {
@@ -9224,7 +9224,7 @@ export default class AnnotatorPlugin extends Plugin {
             const file = leaf.view instanceof FileView ? leaf.view.file : null;
             if (file && isExternalKey(file.path)) shown.add(externalKey(externalPath(file.path)));
         });
-        const files = this.desktopFileSystem(),
+        const files = await this.desktopFileSystem(),
             separator = /^[a-z]:\\/i.test(root) && !root.includes('/') ? '\\' : '/',
             hex = /^[0-9a-f]{64}$/;
         let removed = 0,
@@ -9399,7 +9399,7 @@ export default class AnnotatorPlugin extends Plugin {
                 throw new Error(
                     "DEVONthink links are followed on a Mac only. On this computer, point annotation-target at the file's path, or at a copy of it in the vault."
                 );
-            const path = await devonthinkFile(link, this.desktopScriptRunner(), async running => {
+            const path = await devonthinkFile(link, await this.desktopScriptRunner(), async running => {
                 if (this.devonthinkAllowed) return true;
                 const choice = await this.devonthinkApproval(raw.trim(), running);
                 this.devonthinkAllowed = choice !== 'no';
@@ -9408,7 +9408,7 @@ export default class AnnotatorPlugin extends Plugin {
             // DEVONthink can name a file it has since renamed or lost; such a path is not remembered.
             let there = false;
             try {
-                there = (await this.desktopFileSystem().stat(path)).isFile();
+                there = (await (await this.desktopFileSystem()).stat(path)).isFile();
             } catch {
                 there = false;
             }
@@ -9421,7 +9421,7 @@ export default class AnnotatorPlugin extends Plugin {
             return;
         }
         if (Platform.isMobile) throw new Error(PHONE_FILE);
-        const files = this.desktopFileSystem(),
+        const files = await this.desktopFileSystem(),
             list = async (folder: string) =>
                 (await files.readdir(folder, { withFileTypes: true })).map(entry => ({
                     name: entry.name,
@@ -9443,7 +9443,7 @@ export default class AnnotatorPlugin extends Plugin {
             followed = raw && appLink(raw) ? this.appLinkPaths[raw] : undefined;
         if (!raw || !followed || Platform.isMobile) return false;
         try {
-            if ((await this.desktopFileSystem().stat(followed)).isFile()) return false;
+            if ((await (await this.desktopFileSystem()).stat(followed)).isFile()) return false;
         } catch {
             // Not there: forgotten below.
         }
@@ -9493,15 +9493,15 @@ export default class AnnotatorPlugin extends Plugin {
             );
         return home.replace(/[\\/]+$/, '');
     }
-    private desktopFileSystem(): typeof import('node:fs/promises') {
-        // Desktop only, and only when a file outside the vault is read: an import at the top would be loaded on phones too.
-        if (!Platform.isDesktopApp) throw new Error('Files outside the vault are read in the desktop app only.');
-        return (require('fs') as typeof import('node:fs')).promises;
+    private async desktopFileSystem(): Promise<typeof import('node:fs/promises')> {
+        if (!Platform.isDesktop) throw new Error('Files outside the vault are read in the desktop app only.');
+        // Loaded only here, when a file outside the vault is read: an import at the top would be loaded on phones too.
+        return (await import('fs')).promises;
     }
     /** Runs osascript, to ask DEVONthink for a file. Loaded on a Mac's desktop app only, when such a link is followed. */
-    private desktopScriptRunner(): ScriptRunner {
-        if (!Platform.isDesktopApp) throw new Error('DEVONthink is asked from the desktop app only.');
-        const { execFile } = require('child_process') as typeof import('node:child_process');
+    private async desktopScriptRunner(): Promise<ScriptRunner> {
+        if (!Platform.isDesktop) throw new Error('DEVONthink is asked from the desktop app only.');
+        const { execFile } = await import('child_process');
         return args =>
             new Promise((resolve, reject) => {
                 // Three minutes: long enough for DEVONthink to start and for macOS's question about controlling it to be answered.
@@ -9538,7 +9538,7 @@ export default class AnnotatorPlugin extends Plugin {
                 url,
                 (kind === 'pdf' ? 128 : 64) * 1024 * 1024,
                 Platform.isWin,
-                this.desktopFileSystem()
+                await this.desktopFileSystem()
             );
         }
         // What is true afterwards is said with the reason: a first download leaves nothing behind, a refresh leaves the copy in hand as it was.

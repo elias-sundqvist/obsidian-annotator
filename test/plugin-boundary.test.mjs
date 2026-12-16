@@ -333,10 +333,10 @@ test('compiled CommonJS plugin startup does not load filesystem modules; explici
  try{runInNewContext(code,{module,exports:module.exports,require:name=>{if(name==='fs')filesystemCalls++;if(name==='child_process')processCalls++;return nodeRequire(name);},window:dom.window,document:dom.window.document,TextEncoder,TextDecoder,crypto,setTimeout,clearTimeout,setInterval,clearInterval,console});
  assert.equal(filesystemCalls,0);
  // Outside the desktop app neither is loaded: the call stops before it asks.
- const {Platform:bundled}=module.exports;assert.throws(()=>module.exports.Native.prototype.desktopFileSystem(),/desktop app only/);assert.throws(()=>module.exports.Native.prototype.desktopScriptRunner(),/desktop app/);assert.equal(filesystemCalls+processCalls,0);bundled.isDesktopApp=true;
- const fs=module.exports.Native.prototype.desktopFileSystem();assert.equal(typeof fs.open,'function');assert.equal(filesystemCalls,1);
+ const {Platform:bundled}=module.exports;bundled.isDesktop=false;await assert.rejects(()=>module.exports.Native.prototype.desktopFileSystem(),/desktop app only/);await assert.rejects(()=>module.exports.Native.prototype.desktopScriptRunner(),/desktop app/);assert.equal(filesystemCalls+processCalls,0);bundled.isDesktop=true;
+ const fs=await module.exports.Native.prototype.desktopFileSystem();assert.equal(typeof fs.open,'function');assert.equal(filesystemCalls,1);
  // Programs are run only to ask DEVONthink for a file, and what runs them is loaded only then.
- assert.equal(processCalls,0);const run=module.exports.Native.prototype.desktopScriptRunner();assert.equal(typeof run,'function');assert.equal(processCalls,1);
+ assert.equal(processCalls,0);const run=await module.exports.Native.prototype.desktopScriptRunner();assert.equal(typeof run,'function');assert.equal(processCalls,1);
  }finally{dom.window.close();}
 });
 
@@ -2334,7 +2334,7 @@ test('a yes to read a web address where it is is kept as place:, which no versio
 test('paths no one allowed here are not asked of the disk, not even to match a tab',async()=>{
  const h=await placeHost();try{
   const asked=[],files=h.fs;h.plugin.desktopFiles=()=>({...files,realpathSync:path=>{asked.push(path);return files.realpathSync(path);}});
-  const promises=h.plugin.desktopFileSystem();h.plugin.desktopFileSystem=()=>({...promises,realpath:async path=>{asked.push(path);return promises.realpath(path);}});
+  const promises=await h.plugin.desktopFileSystem();h.plugin.desktopFileSystem=()=>({...promises,realpath:async path=>{asked.push(path);return promises.realpath(path);}});
   h.add('Far.md','',{'annotation-target':'/net/far-away-host/share/paper.pdf'});
   const {ExternalFileStandIn}=await import('./.generated/plugin-boundary.mjs'),item=new WorkspaceLeaf();item.view=new FileView(item);item.view.leaf=item;item.view.file=new ExternalFileStandIn('file:'+h.put('Shown.pdf'));item.view.getViewType=()=>'pdf';
   await h.plugin.onload();h.events.get('metadata:resolved')();assert.equal(h.plugin.sourceKey(item.view),null);await h.plugin.placeResolving;
