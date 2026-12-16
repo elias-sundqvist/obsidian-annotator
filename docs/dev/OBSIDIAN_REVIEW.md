@@ -12,8 +12,10 @@ release that would be flagged is seen first. It runs three things:
   version whose findings match the review's line for line (checked against its
   list for ee1ae3b, 102 of 102 for prefer-create-el). Three rules are off there
   because the review does not report them.
-- `stylelint.config.mjs`: stylelint-config-obsidianmd's rules as they are.
-  `no-descending-specificity` is off; the review does not report it.
+- `stylelint.config.mjs`: stylelint-config-obsidianmd's rules as they are, but a
+  `!important` is an error, and any warning fails the lint. A clean lint is a
+  clean review. `no-descending-specificity` is off; the review does not report
+  it.
 
 ## Errors
 
@@ -59,19 +61,23 @@ became 12.
 | Extended system fonts       | The two stacks are custom properties. They still begin with `ui-serif` and `ui-sans-serif`. |
 | Duplicate `width`           | One `width`; the container-unit one is behind `@supports`. `-webkit-fit-content` went; every web view Obsidian runs in knows `fit-content`. |
 | `:has()`                    | Classes the code sets: `has-hovered-reply`, `has-focused-reply`, `has-area`, `is-by-ink` and `is-audio`. |
-| `!important`                | 41 of 53 went. Where a theme's or Obsidian's rule is to be beaten, the selector ends in `:not(#annotator)`, which matches everything and weighs as much as an id. The selection bar and the page appearance card get their place as custom properties, so a phone's rules can override them. |
+| `!important`                | All 53 went. Where a theme's or Obsidian's rule is to be beaten, the selector ends in `:not(#annotator)`, which matches everything and weighs as much as an id. The selection bar and the page appearance card get their place as custom properties, so a phone's rules can override them. |
 
-What stays: 12 `!important`, all on elements of a book. A book's styles are
-written inline on its elements (that is how they are kept inside the book), and
-no selector beats an inline style.
+The last 12 fought the styles a book gives its own elements. Annotator writes
+those inline (that is how they are kept inside the book), and no selector beats
+an inline style. So while the reader's own choice stands in for one, it is not
+written: `readerDecides()` in epub.ts says which, and `rehold()` in
+publisher-styles.ts asks again when a choice changes. The book's value is kept
+and comes back when the choice is undone. This is for:
 
-- Serif, Sans and My notes' font, 3: the reader's typeface beats the book's.
-- Line spacing, 1: the reader's line height beats the book's.
-- Justify paragraphs, 1: the reader's alignment beats the book's.
-- Choosing a picture, 5 (outline, its offset, the cursor): the choice shows on a
-  picture whose book gives it an outline or cursor of its own.
-- A chapter with its own paper, 2: the text keeps off the paper's edge when the
-  book gives its body no padding.
+- a chosen typeface, line spacing and Justify paragraphs. Code, mathematics and
+  drawings keep their faces, and fixed pages keep everything;
+- the outline of a picture while pictures are offered for choosing;
+- the padding of a chapter with paper of its own.
+
+The selectors in `readerDecides()` are those of the rules in styles.css, and a
+test compares them. What a book marks `!important` itself still wins over the
+reader's choice, as it did before.
 
 One thing to know: a theme that itself uses `!important` on these elements now
 wins over Annotator, where before the later rule won.
@@ -83,6 +89,13 @@ PDF marks in all four styles, replies, filters, areas, text boxes, drawing and
 eraser, page appearance, full screen, a book in scroll and pages with every
 typeface, finding, choosing a picture, video, audio, canvas and an embed. No
 visible difference.
+
+For the last 12, the builds before and after were compared on books that set
+their type inline, in a stylesheet, as conversion tools write it, and on fixed
+pages, with each choice made and undone. On the desktop 1,720 computed styles
+and places were the same, and so were 50 pictures of the page, pixel for pixel.
+On the Android emulator 684 were the same, and 27 pictures but for the tip of
+the progress bar in six.
 
 ## Releases
 
@@ -98,8 +111,7 @@ visible difference.
 tsc, `npm run lint`, format:check, build, build:release, the reader suite,
 `BEND_VERDICT=1 npm run proofs`, and the clean Node 22 clone build without Bend.
 Desktop test Obsidian: PDF, EPUB, web page, video and a plain note (open,
-highlight, save), the settings
-tab and a PDF in a window of its own. Android emulator: the same but the window
+highlight, save), the settings tab and a PDF in a window of its own. Android emulator: the same but the window
 (a web page as a reading copy).
 
 Seen on Android, and on master too, so not from this work: after a PDF is
