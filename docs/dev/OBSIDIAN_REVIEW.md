@@ -97,6 +97,11 @@ and places were the same, and so were 50 pictures of the page, pixel for pixel.
 On the Android emulator 684 were the same, and 27 pictures but for the tip of
 the progress bar in six.
 
+The same with a published book, Project Gutenberg's illustrated Alice (28885),
+which sets white paper, padding and alignment both in its sheet and inline: four
+chapters on the desktop (8,399 boxes, 36 pictures) and three on the emulator
+(6,144 boxes, 27 pictures), all the same. The book is not in the repository.
+
 ## Releases
 
 - `actions/attest-build-provenance` attests main.js and styles.css.
