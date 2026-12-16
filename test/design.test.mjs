@@ -478,7 +478,7 @@ test('the settings are grouped under headings that say what they are about, in s
             else groups.at(-1)?.push(name);
         }
         const under = heading => groups.find(group => group[0] === heading)?.slice(1);
-        assert.deepEqual(groups.map(group => group[0]), ['Highlight colours', 'Writing notes', 'Keys on a selection', 'Sidebar', 'Annotation notes', 'Copying and exporting', 'Opening', 'Sources outside the vault', 'Reading', 'Open from outside Obsidian', 'Text recognition', 'Coming from Annotator 0.2']);
+        assert.deepEqual(groups.map(group => group[0]), ['Highlight colours', 'Writing notes', 'Keys on a selection', 'Sidebar', 'Annotation notes', 'Copying and exporting', 'Opening', 'Sources outside the vault', 'Reading', 'Open from outside Obsidian', 'Text recognition', 'Coming from version 0.2']);
         assert.deepEqual(under('Sidebar'), ['Compact cards', 'Open the sidebar when a source opens', 'Always show card actions']);
         assert.deepEqual(under('Annotation notes'), ['New annotation notes start with', 'Template for new annotation notes', 'Write new annotations under this heading', 'Give each annotation a heading', 'Level of annotation headings', 'Highlight quotes in the note', 'Keep text before the quote', 'Keep text after the quote', 'Keep reading progress in the note', 'Fold annotation data in Live Preview', 'Show titles from this property']);
         assert.deepEqual(under('Copying and exporting'), ['Copied link', 'Export style', 'Link exports back to the passage']);
@@ -504,6 +504,45 @@ test('the settings are grouped under headings that say what they are about, in s
         for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0));
         assert.equal(h.plugin.display.zoteroFolder, '~/Elsewhere'); assert.equal(h.plugin.display.writeUnder, '## Highlights');
         assert.equal(h.plugin.data.nativeDisplay.zoteroFolder, '~/Elsewhere'); assert.equal(h.plugin.data.nativeDisplay.writeUnder, '## Highlights');
+    } finally { h.dispose(); }
+});
+
+test('Obsidian 1.13 draws the settings from a list of its own making: the same settings under the same headings, each doing the same, and nothing left to call back', async () => {
+    const h = host();
+    try {
+        await h.plugin.onload();
+        const tab = h.plugin.settingTabs[0]; tab.display();
+        const drawn = [...tab.containerEl.querySelectorAll('.setting-item')].filter(row => !row.closest('.annotator-scan-files')).map(row => [row.querySelector('.setting-item-name').textContent, row.querySelector('.setting-item-description').textContent]);
+        // What Obsidian does with the list: a group to a heading, a row to an item, with its name and description set before it is drawn.
+        const { Setting } = await import('./.generated/plugin-boundary.mjs'), page = h.dom.window.document.createElement('div');
+        let groups;
+        const draw = () => {
+            page.replaceChildren();
+            for (const group of groups) {
+                const names = group.items.map(item => item.name).filter(Boolean); assert.equal(new Set(names).size, names.length, 'no two settings of a group share a name');
+                new Setting(page).setName(group.heading).setHeading();
+                for (const item of group.items) { const row = new Setting(page).setName(item.name).setDesc(item.desc ?? ''); assert.equal(item.render(row), undefined, 'what a row hands back is called when it goes'); if (item.visible && !item.visible()) row.settingEl.remove(); }
+            }
+        };
+        tab.update = () => { groups = tab.getSettingDefinitions(); draw(); }; tab.update();
+        const listed = [];
+        for (const row of page.querySelectorAll('.setting-item')) {
+            if (row.closest('.annotator-settings-block')) continue;
+            const name = row.querySelector('.setting-item-name').textContent, desc = row.querySelector('.setting-item-description').textContent;
+            // What a heading says of itself is the first row under it, since a group has only a heading.
+            if (!name && desc) listed.at(-1)[1] = desc; else listed.push([name, desc]);
+        }
+        assert.deepEqual(listed, drawn); assert.ok(page.querySelector('.annotator-settings-block .annotator-scan-files'));
+        // Every setting can be found by Obsidian's search; what is not a setting is left out of it.
+        for (const group of groups) for (const item of group.items) assert.equal(item.searchable === false, !item.name);
+        // A setting drawn from the list does what it did, and one that changes what is shown has the list drawn again.
+        const row = name => [...page.querySelectorAll('.setting-item')].find(each => each.querySelector('.setting-item-name')?.textContent === name), settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+        assert.equal(row('Template'), undefined);
+        const style = row('Export style').querySelector('select'); style.value = 'template'; style.dispatchEvent(new h.dom.window.Event('change')); await settle();
+        assert.equal(h.plugin.summary.style, 'template'); assert.ok(row('Template').querySelector('textarea'));
+        row('Compact cards').querySelector('.checkbox-container').click(); await settle(); assert.equal(h.plugin.display.compact, true);
+        // Obsidian keeps the list and draws it again later: what a row shows is then what is so, not what was.
+        h.plugin.display = { ...h.plugin.display, noteHeading: 'Read' }; draw(); assert.equal(row('New annotation notes start with').querySelector('input').value, 'Read');
     } finally { h.dispose(); }
 });
 

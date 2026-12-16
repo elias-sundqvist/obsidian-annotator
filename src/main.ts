@@ -1,4 +1,4 @@
-import { clone, uuid } from './portable';
+import { clone, last, uuid } from './portable';
 import {
     areaFragment,
     areaOf,
@@ -10081,6 +10081,44 @@ class UrlDialog extends Modal {
     }
 }
 
+/** A setting: its name, what it does, and its controls, put into the row Obsidian makes for it. */
+interface SettingRow {
+    name: string;
+    desc: string;
+    draw: (setting: Setting) => unknown;
+    shown: () => boolean;
+}
+/** Something in the settings that is not one setting: drawn into the element it is given. */
+interface SettingBlock {
+    block: (parent: HTMLElement) => void;
+    shown: () => boolean;
+}
+/** The settings as they are drawn, under their headings. What can change is asked when a row is drawn, not before. */
+class SettingSections {
+    readonly all: { heading: string; about: string; rows: (SettingRow | SettingBlock)[] }[] = [];
+    section(heading: string, about = '') {
+        this.all.push({ heading, about, rows: [] });
+    }
+    row(name: string, desc: string, draw: SettingRow['draw'], shown = () => true) {
+        last(this.all)?.rows.push({ name, desc, draw, shown });
+    }
+    block(block: SettingBlock['block'], shown = () => true) {
+        last(this.all)?.rows.push({ block, shown });
+    }
+}
+/** What Obsidian 1.13 and later draw the settings from, as far as Annotator uses it (its typings here are older). */
+interface SettingDefinitionGroup {
+    type: 'group';
+    heading: string;
+    items: {
+        name: string;
+        desc?: string;
+        searchable?: boolean;
+        visible?: () => boolean;
+        render: (setting: Setting) => void;
+    }[];
+}
+
 class NativeSettings extends PluginSettingTab {
     constructor(
         app: import('obsidian').App,
@@ -10088,130 +10126,190 @@ class NativeSettings extends PluginSettingTab {
     ) {
         super(app, plugin);
     }
+    /** Obsidian 1.13 and later: the settings as a list, which its search of all settings reads and which it draws itself. */
+    getSettingDefinitions(): SettingDefinitionGroup[] {
+        this.containerEl.addClass('annotator-settings');
+        return this.sections().all.map(({ heading, about, rows }) => ({
+            type: 'group',
+            heading,
+            items: [
+                // A group has a heading and no description, so what a section says of itself is its first row.
+                ...(about ? [{ name: '', desc: about, searchable: false, render: () => {} }] : []),
+                ...rows.map(row =>
+                    'block' in row
+                        ? {
+                              name: '',
+                              searchable: false,
+                              visible: row.shown,
+                              render: ({ settingEl }: Setting) => {
+                                  settingEl.empty();
+                                  settingEl.addClass('annotator-settings-block');
+                                  row.block(settingEl);
+                              }
+                          }
+                        : {
+                              name: row.name,
+                              desc: row.desc,
+                              visible: row.shown,
+                              // Nothing is handed back: what is would be called when the row is taken away.
+                              render: (setting: Setting) => {
+                                  row.draw(setting);
+                              }
+                          }
+                )
+            ]
+        }));
+    }
+    /** Obsidian before 1.13: the same settings, drawn here. */
     display() {
-        const root = this.containerEl,
-            plugin = this.plugin;
+        const root = this.containerEl;
         root.empty();
         root.addClass('annotator-settings');
+        for (const { heading, about, rows } of this.sections().all) {
+            const head = new Setting(root).setName(heading).setHeading();
+            if (about) head.setDesc(about);
+            for (const row of rows) {
+                if (!row.shown()) continue;
+                if ('block' in row) row.block(root);
+                else {
+                    const setting = new Setting(root).setName(row.name);
+                    if (row.desc) setting.setDesc(row.desc);
+                    row.draw(setting);
+                }
+            }
+        }
+    }
+    /** Drawn again after something in the settings changed what they show, by whichever of the two draws them. */
+    private redraw() {
+        const tab = this as PluginSettingTab & { update?: () => void };
+        if (tab.update) tab.update();
+        else this.display();
+    }
+    private sections(): SettingSections {
+        const plugin = this.plugin,
+            to = new SettingSections();
         const save = (job: Promise<unknown>) => {
             void job.catch(error => new Notice(noticeText(error)));
         };
 
-        new Setting(root)
-            .setName('Highlight colours')
-            .setHeading()
-            .setDesc(
-                'Give each colour a meaning, such as “Key idea” or “Question”. Names appear wherever a colour is chosen. The colours themselves follow your theme and can be changed with a CSS snippet or the Style Settings plugin.'
-            );
+        to.section(
+            'Highlight colours',
+            'Give each colour a meaning, such as “Key idea” or “Question”. Names appear wherever a colour is chosen. The colours themselves follow your theme and can be changed with a CSS snippet or the Style Settings plugin.'
+        );
         for (const ink of INKS) {
-            const setting = new Setting(root).setName(INK_NAMES[ink]).addText(control =>
-                control
-                    .setPlaceholder(INK_NAMES[ink])
-                    .setValue(plugin.inkLabels[ink] || '')
-                    .onChange(value => save(plugin.setInkLabel(ink, value)))
-            );
-            setting.settingEl.addClass('annotator-ink-setting');
-            const swatch = setting.nameEl.createSpan({ cls: 'annotator-ink-swatch' });
-            swatch.dataset.annotatorInk = ink;
-            setting.nameEl.prepend(swatch);
+            to.row(INK_NAMES[ink], '', setting => {
+                setting.addText(control =>
+                    control
+                        .setPlaceholder(INK_NAMES[ink])
+                        .setValue(plugin.inkLabels[ink] || '')
+                        .onChange(value => save(plugin.setInkLabel(ink, value)))
+                );
+                setting.settingEl.addClass('annotator-ink-setting');
+                const swatch = setting.nameEl.createSpan({ cls: 'annotator-ink-swatch' });
+                swatch.dataset.annotatorInk = ink;
+                setting.nameEl.prepend(swatch);
+            });
         }
 
-        new Setting(root).setName('Writing notes').setHeading();
-        new Setting(root)
-            .setName('Where notes are written')
-            .setDesc(
-                'Beside the passage keeps what you highlighted in view and gives the note room; on a phone it is a sheet at the bottom of the screen.'
-            )
-            .addDropdown(control =>
-                control
-                    .addOptions({ page: 'Beside the passage', sidebar: 'In the sidebar' })
-                    .setValue(plugin.display.composer)
-                    .onChange(value => save(plugin.setDisplay({ composer: value as 'page' | 'sidebar' })))
-            );
+        to.section('Writing notes');
+        to.row(
+            'Where notes are written',
+            'Beside the passage keeps what you highlighted in view and gives the note room; on a phone it is a sheet at the bottom of the screen.',
+            setting =>
+                setting.addDropdown(control =>
+                    control
+                        .addOptions({ page: 'Beside the passage', sidebar: 'In the sidebar' })
+                        .setValue(plugin.display.composer)
+                        .onChange(value => save(plugin.setDisplay({ composer: value as 'page' | 'sidebar' })))
+                )
+        );
 
-        this.selectionKeySettings(root);
+        this.selectionKeySettings(to);
 
-        new Setting(root).setName('Sidebar').setHeading();
-        new Setting(root)
-            .setName('Compact cards')
-            .setDesc('Tighter spacing and shorter quotes, for long documents.')
-            .addToggle(control =>
+        to.section('Sidebar');
+        to.row('Compact cards', 'Tighter spacing and shorter quotes, for long documents.', setting =>
+            setting.addToggle(control =>
                 control.setValue(plugin.display.compact).onChange(value => save(plugin.setDisplay({ compact: value })))
-            );
-        new Setting(root)
-            .setName('Open the sidebar when a source opens')
-            .setDesc(
-                'Brings the annotations forward whenever a PDF, book, page or video is opened from its note. When off, open them with the ribbon icon or the command "Show or hide the annotations sidebar"; following a link to an annotation still shows it.'
             )
-            .addToggle(control =>
-                control
-                    .setValue(plugin.display.sidebarOnOpen)
-                    .onChange(value => save(plugin.setDisplay({ sidebarOnOpen: value })))
-            );
-        new Setting(root)
-            .setName('Always show card actions')
-            .setDesc('Show colour, edit, reply, link and delete under every card rather than on hover.')
-            .addToggle(control =>
-                control
-                    .setValue(plugin.display.alwaysActions)
-                    .onChange(value => save(plugin.setDisplay({ alwaysActions: value })))
-            );
+        );
+        to.row(
+            'Open the sidebar when a source opens',
+            'Brings the annotations forward whenever a PDF, book, page or video is opened from its note. When off, open them with the ribbon icon or the command "Show or hide the annotations sidebar"; following a link to an annotation still shows it.',
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.display.sidebarOnOpen)
+                        .onChange(value => save(plugin.setDisplay({ sidebarOnOpen: value })))
+                )
+        );
+        to.row(
+            'Always show card actions',
+            'Show colour, edit, reply, link and delete under every card rather than on hover.',
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.display.alwaysActions)
+                        .onChange(value => save(plugin.setDisplay({ alwaysActions: value })))
+                )
+        );
 
-        new Setting(root).setName('Annotation notes').setHeading();
-        new Setting(root)
-            .setName('New annotation notes start with')
-            .setDesc('The heading under which a new annotation note keeps its annotations. Empty for none.')
-            .addText(control =>
-                control
-                    .setPlaceholder(DEFAULT_NOTE_HEADING)
-                    .setValue(plugin.display.noteHeading)
-                    .onChange(value => save(plugin.setDisplay({ noteHeading: value.slice(0, 200) })))
-            );
-        new Setting(root)
-            .setName('Template for new annotation notes')
-            .setDesc(
-                'A note whose text a new annotation note starts as, instead of the heading: its properties are kept, and {{title}}, {{date}} and {{target}} are filled in. Annotations are added at the end.'
-            )
-            .addText(control =>
-                control
-                    .setPlaceholder('Templates/Annotation note')
-                    .setValue(plugin.display.noteTemplate)
-                    .onChange(value => save(plugin.setDisplay({ noteTemplate: value.slice(0, 400) })))
-            );
-        new Setting(root)
-            .setName('Write new annotations under this heading')
-            .setDesc(
-                'In any annotation note, new annotations go at the end of this heading\'s section, and the text after it stays after them. "## Highlights" means that level only, "Highlights" any level. A note without the heading gets it at its end. Empty: at the end of the note. Annotations a note already has stay where they are; the command "Move this note\'s annotations under the heading" moves them there.'
-            )
-            .addText(control =>
-                control
-                    .setPlaceholder('## Highlights')
-                    .setValue(plugin.display.writeUnder)
-                    .onChange(value =>
-                        save(plugin.setDisplay({ writeUnder: value.replace(/[\r\n]+/g, ' ').slice(0, 200) }))
-                    )
-            );
-        new Setting(root)
-            .setName('Give each annotation a heading')
-            .setDesc(
-                'A new annotation gets a heading of its own in its note, made of the first words of its passage or note: for the Outline, folding, and links such as [[Paper notes#First words]]. Rename it from the card or in the note; it is deleted with its annotation. For a note written before, use the command "Add headings to this note\'s annotations". Off: headings are left alone.'
-            )
-            .addToggle(control =>
-                control
-                    .setValue(plugin.display.annotationHeadings)
-                    .onChange(value => save(plugin.setDisplay({ annotationHeadings: value })))
-            );
-        new Setting(root)
-            .setName('Level of annotation headings')
-            .setDesc(
-                "A heading of this level directly above an annotation is that annotation's. Use a level below the headings you write annotations under."
-            )
-            .addDropdown(control =>
-                control
-                    .addOptions(Object.fromEntries(HEADING_LEVELS.map(level => [String(level), '#'.repeat(level)])))
-                    .setValue(String(plugin.display.headingLevel))
-                    .onChange(value => save(plugin.setDisplay({ headingLevel: headingLevel(Number(value)) })))
-            );
+        to.section('Annotation notes');
+        to.row(
+            'New annotation notes start with',
+            'The heading under which a new annotation note keeps its annotations. Empty for none.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder(DEFAULT_NOTE_HEADING)
+                        .setValue(plugin.display.noteHeading)
+                        .onChange(value => save(plugin.setDisplay({ noteHeading: value.slice(0, 200) })))
+                )
+        );
+        to.row(
+            'Template for new annotation notes',
+            'A note whose text a new annotation note starts as, instead of the heading: its properties are kept, and {{title}}, {{date}} and {{target}} are filled in. Annotations are added at the end.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('Templates/Annotation note')
+                        .setValue(plugin.display.noteTemplate)
+                        .onChange(value => save(plugin.setDisplay({ noteTemplate: value.slice(0, 400) })))
+                )
+        );
+        to.row(
+            'Write new annotations under this heading',
+            'In any annotation note, new annotations go at the end of this heading\'s section, and the text after it stays after them. "## Highlights" means that level only, "Highlights" any level. A note without the heading gets it at its end. Empty: at the end of the note. Annotations a note already has stay where they are; the command "Move this note\'s annotations under the heading" moves them there.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('## Highlights')
+                        .setValue(plugin.display.writeUnder)
+                        .onChange(value =>
+                            save(plugin.setDisplay({ writeUnder: value.replace(/[\r\n]+/g, ' ').slice(0, 200) }))
+                        )
+                )
+        );
+        to.row(
+            'Give each annotation a heading',
+            'A new annotation gets a heading of its own in its note, made of the first words of its passage or note: for the Outline, folding, and links such as [[Paper notes#First words]]. Rename it from the card or in the note; it is deleted with its annotation. For a note written before, use the command "Add headings to this note\'s annotations". Off: headings are left alone.',
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.display.annotationHeadings)
+                        .onChange(value => save(plugin.setDisplay({ annotationHeadings: value })))
+                )
+        );
+        to.row(
+            'Level of annotation headings',
+            "A heading of this level directly above an annotation is that annotation's. Use a level below the headings you write annotations under.",
+            setting =>
+                setting.addDropdown(control =>
+                    control
+                        .addOptions(Object.fromEntries(HEADING_LEVELS.map(level => [String(level), '#'.repeat(level)])))
+                        .setValue(String(plugin.display.headingLevel))
+                        .onChange(value => save(plugin.setDisplay({ headingLevel: headingLevel(Number(value)) })))
+                )
+        );
         for (const [key, label, description] of [
             [
                 'highlightHighlightedText',
@@ -10229,64 +10327,61 @@ class NativeSettings extends PluginSettingTab {
                 'Show the words just after the passage in the annotation note, in italics.'
             ]
         ] as const)
-            new Setting(root)
-                .setName(label)
-                .setDesc(description)
-                .addToggle(control =>
+            to.row(label, description, setting =>
+                setting.addToggle(control =>
                     control.setValue(plugin.markdown[key]).onChange(value => {
                         plugin.markdown[key] = value;
                         save(plugin.savePreferences());
                     })
-                );
-        new Setting(root)
-            .setName('Keep reading progress in the note')
-            .setDesc(
-                'When a PDF, book or video is left, write where you were to its annotation note as the property annotation-progress ("12/340", "37%", "12:34"), for lists and Bases, and so that another device opens there. Off by default, because it changes the note each time.'
-            )
-            .addToggle(control =>
-                control
-                    .setValue(plugin.display.progressProperty)
-                    .onChange(value => save(plugin.setDisplay({ progressProperty: value })))
+                )
             );
-        new Setting(root)
-            .setName('Fold annotation data in Live Preview')
-            .setDesc(
-                'In an annotation note, shows each annotation as its passage, link, note and tags, with the stored data folded to a small mark. Put the cursor in an annotation to see it as written. Nothing in the file changes; Source mode shows everything.'
-            )
-            .addToggle(control =>
-                control.setValue(plugin.display.foldData).onChange(value => {
-                    save(plugin.setDisplay({ foldData: value }));
-                    plugin.refold();
-                })
-            );
-        new Setting(root)
-            .setName('Show titles from this property')
-            .setDesc(
-                'Where Annotator names an annotation note or its source (the tab of a PDF, book, page or video, the sidebar, the list of annotated sources, the search of all annotations, Citations), it says what this property of the note says, such as title, instead of the file\'s name. "Add the PDF\'s details" fills in title. A note without it is named as before. Only what is shown changes: no file is renamed and no note is changed. Empty: file names.'
-            )
-            .addText(control =>
-                control
-                    .setPlaceholder('title')
-                    .setValue(plugin.display.titleProperty)
-                    .onChange(value => save(plugin.setDisplay({ titleProperty: titlePropertyName(value) })))
-            );
+        to.row(
+            'Keep reading progress in the note',
+            'When a PDF, book or video is left, write where you were to its annotation note as the property annotation-progress ("12/340", "37%", "12:34"), for lists and Bases, and so that another device opens there. Off by default, because it changes the note each time.',
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.display.progressProperty)
+                        .onChange(value => save(plugin.setDisplay({ progressProperty: value })))
+                )
+        );
+        to.row(
+            'Fold annotation data in Live Preview',
+            'In an annotation note, shows each annotation as its passage, link, note and tags, with the stored data folded to a small mark. Put the cursor in an annotation to see it as written. Nothing in the file changes; Source mode shows everything.',
+            setting =>
+                setting.addToggle(control =>
+                    control.setValue(plugin.display.foldData).onChange(value => {
+                        save(plugin.setDisplay({ foldData: value }));
+                        plugin.refold();
+                    })
+                )
+        );
+        to.row(
+            'Show titles from this property',
+            'Where Annotator names an annotation note or its source (the tab of a PDF, book, page or video, the sidebar, the list of annotated sources, the search of all annotations, Citations), it says what this property of the note says, such as title, instead of the file\'s name. "Add the PDF\'s details" fills in title. A note without it is named as before. Only what is shown changes: no file is renamed and no note is changed. Empty: file names.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('title')
+                        .setValue(plugin.display.titleProperty)
+                        .onChange(value => save(plugin.setDisplay({ titleProperty: titlePropertyName(value) })))
+                )
+        );
 
-        new Setting(root).setName('Copying and exporting').setHeading();
-        new Setting(root)
-            .setName('Copied link')
-            .setDesc(
-                'What is copied or dragged from a card\'s link button. Empty copies the plain link. A template may use {{link}} (the plain link) with {{quote}}, {{note}}, {{location}}, {{date}}, {{tags}}, {{title}}, {{author}} and {{year}}: for example "{{quote}}" ({{author}} {{year}}, {{location}}) {{link}}'
-            )
-            .addTextArea(control =>
-                control
-                    .setPlaceholder('{{link}}')
-                    .setValue(plugin.display.linkTemplate)
-                    .onChange(value => save(plugin.setDisplay({ linkTemplate: value.slice(0, 2000) })))
-            );
-        new Setting(root)
-            .setName('Export style')
-            .setDesc('How “Copy as Markdown” and “Export summary note” write each annotation.')
-            .addDropdown(control =>
+        to.section('Copying and exporting');
+        to.row(
+            'Copied link',
+            'What is copied or dragged from a card\'s link button. Empty copies the plain link. A template may use {{link}} (the plain link) with {{quote}}, {{note}}, {{location}}, {{date}}, {{tags}}, {{title}}, {{author}} and {{year}}: for example "{{quote}}" ({{author}} {{year}}, {{location}}) {{link}}',
+            setting =>
+                setting.addTextArea(control =>
+                    control
+                        .setPlaceholder('{{link}}')
+                        .setValue(plugin.display.linkTemplate)
+                        .onChange(value => save(plugin.setDisplay({ linkTemplate: value.slice(0, 2000) })))
+                )
+        );
+        to.row('Export style', 'How “Copy as Markdown” and “Export summary note” write each annotation.', setting =>
+            setting.addDropdown(control =>
                 control
                     .addOptions({
                         callout: 'Callouts, tinted with the highlight colour',
@@ -10298,17 +10393,16 @@ class NativeSettings extends PluginSettingTab {
                         save(
                             plugin
                                 .setSummary({ ...plugin.summary, style: value as SummaryOptions['style'] })
-                                .then(() => this.display())
+                                .then(() => this.redraw())
                         );
                     })
-            );
-        if (plugin.summary.style === 'template') {
-            const template = new Setting(root)
-                .setName('Template')
-                .setDesc(
-                    'Written once per annotation. {{quoted}} is the passage as a block quote (for a marked area, its picture) and {{quote}} the passage on one line; also {{note}}, {{image}}, {{kind}}, {{title}}, {{author}}, {{year}}, {{location}}, {{link}}, {{colour}}, {{tags}} and {{date}}.'
-                )
-                .addTextArea(control => {
+            )
+        );
+        to.row(
+            'Template',
+            'Written once per annotation. {{quoted}} is the passage as a block quote (for a marked area, its picture) and {{quote}} the passage on one line; also {{note}}, {{image}}, {{kind}}, {{title}}, {{author}}, {{year}}, {{location}}, {{link}}, {{colour}}, {{tags}} and {{date}}.',
+            setting => {
+                setting.addTextArea(control => {
                     control
                         .setPlaceholder(DEFAULT_TEMPLATE)
                         .setValue(plugin.summary.template)
@@ -10316,43 +10410,47 @@ class NativeSettings extends PluginSettingTab {
                     control.inputEl.rows = 6;
                     control.inputEl.addClass('annotator-template-field');
                 });
-            template.settingEl.addClass('annotator-template-setting');
-        }
-        new Setting(root)
-            .setName('Link exports back to the passage')
-            .setDesc('Each exported annotation links to its place in the source.')
-            .addToggle(control =>
-                control
-                    .setValue(plugin.summary.links)
-                    .onChange(value => save(plugin.setSummary({ ...plugin.summary, links: value })))
-            );
+                setting.settingEl.addClass('annotator-template-setting');
+            },
+            () => plugin.summary.style === 'template'
+        );
+        to.row(
+            'Link exports back to the passage',
+            'Each exported annotation links to its place in the source.',
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.summary.links)
+                        .onChange(value => save(plugin.setSummary({ ...plugin.summary, links: value })))
+                )
+        );
 
-        new Setting(root).setName('Opening').setHeading();
-        new Setting(root)
-            .setName('Open annotation notes in the reader')
-            .setDesc(
-                'Opening a note with an annotation-target shows its source with highlights. Off, such notes open as ordinary Markdown.'
-            )
-            .addToggle(control =>
-                control.setValue(plugin.autoOpen).onChange(value => {
-                    plugin.autoOpen = value;
-                    save(plugin.savePreferences());
-                })
-            );
-        new Setting(root)
-            .setName('Default target folders')
-            .setDesc(
-                "Where an annotation-target that does not resolve on its own is looked for: one folder to a line, tried in order. A folder outside the vault is asked about before it is read. Several lines let one synced setting name the library folder of each computer. A folder may be written from the vault's own folder (../papers/), which names the same place on every computer the vault syncs to."
-            )
-            .addTextArea(control =>
-                control
-                    .setPlaceholder('Papers/\n/Users/me/Library\nD:\\Library')
-                    .setValue(plugin.customDefaultPath)
-                    .onChange(value => {
-                        plugin.customDefaultPath = value;
+        to.section('Opening');
+        to.row(
+            'Open annotation notes in the reader',
+            'Opening a note with an annotation-target shows its source with highlights. Off, such notes open as ordinary Markdown.',
+            setting =>
+                setting.addToggle(control =>
+                    control.setValue(plugin.autoOpen).onChange(value => {
+                        plugin.autoOpen = value;
                         save(plugin.savePreferences());
                     })
-            );
+                )
+        );
+        to.row(
+            'Default target folders',
+            "Where an annotation-target that does not resolve on its own is looked for: one folder to a line, tried in order. A folder outside the vault is asked about before it is read. Several lines let one synced setting name the library folder of each computer. A folder may be written from the vault's own folder (../papers/), which names the same place on every computer the vault syncs to.",
+            setting =>
+                setting.addTextArea(control =>
+                    control
+                        .setPlaceholder('Papers/\n/Users/me/Library\nD:\\Library')
+                        .setValue(plugin.customDefaultPath)
+                        .onChange(value => {
+                            plugin.customDefaultPath = value;
+                            save(plugin.savePreferences());
+                        })
+                )
+        );
         // Writing new notes with the second property is offered only while there is one; cleared and named again,
         // the choice made before stands.
         let writeAlias: { setValue(on: boolean): unknown; setDisabled(off: boolean): unknown } | null = null;
@@ -10360,266 +10458,283 @@ class NativeSettings extends PluginSettingTab {
             writeAlias?.setValue(plugin.display.writeTargetAlias && !!plugin.display.targetAlias);
             writeAlias?.setDisabled(!plugin.display.targetAlias);
         };
-        new Setting(root)
-            .setName('Also read the source from this property')
-            .setDesc(
-                'A note names its source in the property annotation-target. If your notes already name it in another property (source, pdf, file), write that name here: a note without annotation-target is then read by it.'
-            )
-            .addText(control =>
-                control
-                    .setPlaceholder('none')
-                    .setValue(plugin.display.targetAlias)
-                    .onChange(value => {
-                        save(plugin.setDisplay({ targetAlias: targetAliasName(value) }));
-                        showWriteAlias();
-                    })
-            );
-        new Setting(root)
-            .setName('Write new notes with this property instead')
-            .setDesc(
-                'New annotation notes, and notes for some pages of a PDF, name their source in the property above instead of annotation-target. Off is recommended: annotation-target is read by Annotator 0.2, by other devices and by other tools. A note written this way is read only by Annotator 0.3.2 and later with the same property set above, and not by Annotator 0.2.'
-            )
-            .addToggle(control => {
-                writeAlias = control;
-                showWriteAlias();
-                // Shown off while no second property is named; that is not the reader turning it off.
-                control.onChange(value => {
-                    if (!plugin.display.targetAlias || value === plugin.display.writeTargetAlias) return;
-                    save(plugin.setDisplay({ writeTargetAlias: value }));
-                });
-            });
+        to.row(
+            'Also read the source from this property',
+            'A note names its source in the property annotation-target. If your notes already name it in another property (source, pdf, file), write that name here: a note without annotation-target is then read by it.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('none')
+                        .setValue(plugin.display.targetAlias)
+                        .onChange(value => {
+                            save(plugin.setDisplay({ targetAlias: targetAliasName(value) }));
+                            showWriteAlias();
+                        })
+                )
+        );
+        to.row(
+            'Write new notes with this property instead',
+            'New annotation notes, and notes for some pages of a PDF, name their source in the property above instead of annotation-target. Off is recommended: annotation-target is read by Annotator 0.2, by other devices and by other tools. A note written this way is read only by Annotator 0.3.2 and later with the same property set above, and not by Annotator 0.2.',
+            setting =>
+                setting.addToggle(control => {
+                    writeAlias = control;
+                    showWriteAlias();
+                    // Shown off while no second property is named; that is not the reader turning it off.
+                    control.onChange(value => {
+                        if (!plugin.display.targetAlias || value === plugin.display.writeTargetAlias) return;
+                        save(plugin.setDisplay({ writeTargetAlias: value }));
+                    });
+                })
+        );
 
-        new Setting(root).setName('Sources outside the vault').setHeading();
-        new Setting(root)
-            .setName('Copy outside sources into the vault')
-            .setDesc(
-                "Off: a note's source outside the vault (a web address, a file on this computer, a Zotero, Calibre or DEVONthink link) is read where it is, and nothing is put into the vault; Annotate a copy in the vault makes a copy when you want one. On: every such source is copied into the folder for copies (below) the first time, as Annotator 0.3 did. Copies already made are read either way. Phones and tablets always read a copy, and so does Obsidian before 1.14.4."
-            )
-            .addToggle(control =>
-                control
-                    .setValue(plugin.display.copySources)
-                    .onChange(value => save(plugin.setDisplay({ copySources: value })))
-            );
-        new Setting(root)
-            .setName('Folder for copies')
-            .setDesc(
-                'Where Annotate a copy in the vault, and every other copy of a source from outside the vault, is made. Copies already made stay where they are and are still found there: nothing is moved. Obsidian’s attachment folder is offered first where it is one folder.'
-            )
-            .addText(control => {
-                control.setPlaceholder(DEFAULT_COPY_FOLDER).setValue(plugin.display.copyFolder);
-                const keep = (value: string) => save(plugin.setDisplay({ copyFolder: value }));
-                control.onChange(keep);
-                new FolderSuggest(this.app, control.inputEl, keep);
-                // What was typed is shown as it is kept once the field is left: an empty field is the default.
-                control.inputEl.addEventListener('blur', () => control.setValue(plugin.display.copyFolder));
-            });
-        new Setting(root)
-            .setName('Zotero data folder')
-            .setDesc(
-                'A note may name its source by a Zotero link to a PDF (zotero://open-pdf/library/items/…). The file is looked for in this folder, under "storage". Leave empty for Zotero\'s usual place, the folder Zotero in your home folder. Computers only.'
-            )
-            .addText(control =>
-                control
-                    .setPlaceholder('~/Zotero')
-                    .setValue(plugin.display.zoteroFolder)
-                    .onChange(value => save(plugin.setDisplay({ zoteroFolder: value.trim().slice(0, 1000) })))
-            );
-        new Setting(root)
-            .setName('Calibre library folders')
-            .setDesc(
-                "A note may name its source by a Calibre book link (calibre://show-book/Library/42). Name each library's folder here, one to a line: the book is looked for there, and its EPUB or PDF is the source. Computers only."
-            )
-            .addTextArea(control =>
-                control
-                    .setPlaceholder('/Users/me/Calibre Library')
-                    .setValue(plugin.display.calibreLibraries)
-                    .onChange(value => save(plugin.setDisplay({ calibreLibraries: value.slice(0, 4000) })))
-            );
+        to.section('Sources outside the vault');
+        to.row(
+            'Copy outside sources into the vault',
+            "Off: a note's source outside the vault (a web address, a file on this computer, a Zotero, Calibre or DEVONthink link) is read where it is, and nothing is put into the vault; Annotate a copy in the vault makes a copy when you want one. On: every such source is copied into the folder for copies (below) the first time, as Annotator 0.3 did. Copies already made are read either way. Phones and tablets always read a copy, and so does Obsidian before 1.14.4.",
+            setting =>
+                setting.addToggle(control =>
+                    control
+                        .setValue(plugin.display.copySources)
+                        .onChange(value => save(plugin.setDisplay({ copySources: value })))
+                )
+        );
+        to.row(
+            'Folder for copies',
+            'Where Annotate a copy in the vault, and every other copy of a source from outside the vault, is made. Copies already made stay where they are and are still found there: nothing is moved. Obsidian’s attachment folder is offered first where it is one folder.',
+            setting =>
+                setting.addText(control => {
+                    control.setPlaceholder(DEFAULT_COPY_FOLDER).setValue(plugin.display.copyFolder);
+                    const keep = (value: string) => save(plugin.setDisplay({ copyFolder: value }));
+                    control.onChange(keep);
+                    new FolderSuggest(this.app, control.inputEl, keep);
+                    // What was typed is shown as it is kept once the field is left: an empty field is the default.
+                    control.inputEl.addEventListener('blur', () => {
+                        control.setValue(plugin.display.copyFolder);
+                    });
+                })
+        );
+        to.row(
+            'Zotero data folder',
+            'A note may name its source by a Zotero link to a PDF (zotero://open-pdf/library/items/…). The file is looked for in this folder, under "storage". Leave empty for Zotero\'s usual place, the folder Zotero in your home folder. Computers only.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('~/Zotero')
+                        .setValue(plugin.display.zoteroFolder)
+                        .onChange(value => save(plugin.setDisplay({ zoteroFolder: value.trim().slice(0, 1000) })))
+                )
+        );
+        to.row(
+            'Calibre library folders',
+            "A note may name its source by a Calibre book link (calibre://show-book/Library/42). Name each library's folder here, one to a line: the book is looked for there, and its EPUB or PDF is the source. Computers only.",
+            setting =>
+                setting.addTextArea(control =>
+                    control
+                        .setPlaceholder('/Users/me/Calibre Library')
+                        .setValue(plugin.display.calibreLibraries)
+                        .onChange(value => save(plugin.setDisplay({ calibreLibraries: value.slice(0, 4000) })))
+                )
+        );
 
-        new Setting(root).setName('Reading').setHeading();
-        new Setting(root)
-            .setName('Page appearance')
-            .setDesc('For PDFs and books.')
-            .addDropdown(control =>
+        to.section('Reading');
+        to.row('Page appearance', 'For PDFs and books.', setting =>
+            setting.addDropdown(control =>
                 control
                     .addOptions({ system: 'Follow Obsidian', light: 'Light', dark: 'Dark', sepia: 'Sepia' })
                     .setValue(plugin.reader.theme)
                     .onChange(value =>
                         save(plugin.setReader({ ...plugin.reader, theme: value as ReaderPreferences['theme'] }))
                     )
-            );
-        new Setting(root).setName('Book layout').addDropdown(control =>
-            control
-                .addOptions({ scroll: 'Continuous scroll', pagination: 'Pages' })
-                .setValue(plugin.reader.readingMode)
-                .onChange(value =>
-                    save(plugin.setReader({ ...plugin.reader, readingMode: value as ReaderPreferences['readingMode'] }))
-                )
+            )
         );
-        new Setting(root).setName('Book text size').addSlider(control =>
-            control
-                .setLimits(50, 200, 5)
-                .setValue(plugin.reader.fontSize)
-                .setDynamicTooltip()
-                .onChange(value => save(plugin.setReader({ ...plugin.reader, fontSize: value })))
+        to.row('Book layout', '', setting =>
+            setting.addDropdown(control =>
+                control
+                    .addOptions({ scroll: 'Continuous scroll', pagination: 'Pages' })
+                    .setValue(plugin.reader.readingMode)
+                    .onChange(value =>
+                        save(
+                            plugin.setReader({
+                                ...plugin.reader,
+                                readingMode: value as ReaderPreferences['readingMode']
+                            })
+                        )
+                    )
+            )
+        );
+        to.row('Book text size', '', setting =>
+            setting.addSlider(control =>
+                control
+                    .setLimits(50, 200, 5)
+                    .setValue(plugin.reader.fontSize)
+                    .setDynamicTooltip()
+                    .onChange(value => save(plugin.setReader({ ...plugin.reader, fontSize: value })))
+            )
         );
         for (const [key, label, max] of [
             ['brightness', 'Dark page brightness', 150],
             ['contrast', 'Dark page contrast', 150],
             ['sepia', 'Dark page warmth', 100]
         ] as const)
-            new Setting(root).setName(label).addSlider(control =>
-                control
-                    .setLimits(key === 'sepia' ? 0 : 50, max, 1)
-                    .setValue(plugin.reader[key])
-                    .setDynamicTooltip()
-                    .onChange(value => save(plugin.setReader({ ...plugin.reader, [key]: value })))
+            to.row(label, '', setting =>
+                setting.addSlider(control =>
+                    control
+                        .setLimits(key === 'sepia' ? 0 : 50, max, 1)
+                        .setValue(plugin.reader[key])
+                        .setDynamicTooltip()
+                        .onChange(value => save(plugin.setReader({ ...plugin.reader, [key]: value })))
+                )
             );
         // Annotating an embed needs its highlights shown; while they are not, the choice below is kept as it was made.
         let annotateEmbeds: { setDisabled(off: boolean): unknown } | null = null;
-        new Setting(root)
-            .setName('Show highlights in embedded PDFs')
-            .setDesc(
-                'A PDF embedded in a note or placed on a Canvas is shown with its highlights, and a click on one opens it in the sidebar. Applies to embeds shown from now on.'
-            )
-            .addToggle(control =>
-                control.setValue(plugin.display.embeddedHighlights).onChange(value => {
-                    save(plugin.setDisplay({ embeddedHighlights: value }));
-                    if (!value) plugin.releaseEmbedded();
-                    annotateEmbeds?.setDisabled(!value);
+        to.row(
+            'Show highlights in embedded PDFs',
+            'A PDF embedded in a note or placed on a Canvas is shown with its highlights, and a click on one opens it in the sidebar. Applies to embeds shown from now on.',
+            setting =>
+                setting.addToggle(control =>
+                    control.setValue(plugin.display.embeddedHighlights).onChange(value => {
+                        save(plugin.setDisplay({ embeddedHighlights: value }));
+                        if (!value) plugin.releaseEmbedded();
+                        annotateEmbeds?.setDisabled(!value);
+                    })
+                )
+        );
+        to.row(
+            'Annotate in embedded PDFs',
+            "Select text in an embedded PDF to highlight it or write a note, with the same bar as in the PDF's tab; right-click a highlight to change its colour, add a note or delete it. What you make goes into the PDF's annotation note, not the note the PDF is embedded in. On a Canvas, select the card first. Off: embeds only show their highlights.",
+            setting =>
+                setting.addToggle(control => {
+                    annotateEmbeds = control;
+                    control
+                        .setValue(plugin.display.embeddedAnnotate)
+                        .setDisabled(!plugin.display.embeddedHighlights)
+                        .onChange(value => {
+                            save(plugin.setDisplay({ embeddedAnnotate: value }));
+                            plugin.annotateEmbedded(value);
+                        });
                 })
-            );
-        new Setting(root)
-            .setName('Annotate in embedded PDFs')
-            .setDesc(
-                "Select text in an embedded PDF to highlight it or write a note, with the same bar as in the PDF's tab; right-click a highlight to change its colour, add a note or delete it. What you make goes into the PDF's annotation note, not the note the PDF is embedded in. On a Canvas, select the card first. Off: embeds only show their highlights."
-            )
-            .addToggle(control => {
-                annotateEmbeds = control;
-                control
-                    .setValue(plugin.display.embeddedAnnotate)
-                    .setDisabled(!plugin.display.embeddedHighlights)
-                    .onChange(value => {
-                        save(plugin.setDisplay({ embeddedAnnotate: value }));
-                        plugin.annotateEmbedded(value);
-                    });
-            });
-        new Setting(root)
-            .setName('Folder for reference notes')
-            .setDesc('Where the Citations view makes a note for a cited work. Empty: where Obsidian puts new notes.')
-            .addText(control =>
-                control
-                    .setPlaceholder('References')
-                    .setValue(plugin.display.referenceFolder)
-                    .onChange(value => save(plugin.setDisplay({ referenceFolder: value.slice(0, 400) })))
-            );
+        );
+        to.row(
+            'Folder for reference notes',
+            'Where the Citations view makes a note for a cited work. Empty: where Obsidian puts new notes.',
+            setting =>
+                setting.addText(control =>
+                    control
+                        .setPlaceholder('References')
+                        .setValue(plugin.display.referenceFolder)
+                        .onChange(value => save(plugin.setDisplay({ referenceFolder: value.slice(0, 400) })))
+                )
+        );
 
-        this.openWith(root);
+        this.openWith(to);
 
-        new Setting(root)
-            .setName('Text recognition')
-            .setHeading()
-            .setDesc(
-                'Recognising the text of a scanned PDF needs the recogniser and the data of a language. They are not part of the plugin: each is fetched the first time it is needed, when you say so, kept in the plugin\u2019s folder and checked before every use. Removing one frees its space; it is fetched again when it is next needed.'
-            );
-        const files = root.createDiv({ cls: 'annotator-scan-files' });
-        const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
-        const list = () => {
-            void plugin.scanFilesHeld().then(
-                held => {
-                    files.empty();
-                    for (const { file, held: there } of held) {
-                        const row = new Setting(files)
-                            .setName(file.what)
-                            .setDesc(
-                                there
-                                    ? `On this device, ${megabytes(file.bytes)}.`
-                                    : `Not on this device (${megabytes(file.bytes)} when fetched).`
-                            );
-                        if (there)
-                            row.addButton(control =>
-                                control.setButtonText('Remove').onClick(() => {
-                                    void plugin.removeScanFile(file).then(list, error => new Notice(noticeText(error)));
-                                })
-                            );
-                    }
-                },
-                error => new Notice(noticeText(error))
-            );
-        };
-        list();
+        to.section(
+            'Text recognition',
+            'Recognising the text of a scanned PDF needs the recogniser and the data of a language. They are not part of the plugin: each is fetched the first time it is needed, when you say so, kept in the plugin\u2019s folder and checked before every use. Removing one frees its space; it is fetched again when it is next needed.'
+        );
+        to.block(parent => {
+            const files = parent.createDiv({ cls: 'annotator-scan-files' });
+            const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
+            const list = () => {
+                void plugin.scanFilesHeld().then(
+                    held => {
+                        files.empty();
+                        for (const { file, held: there } of held) {
+                            const row = new Setting(files)
+                                .setName(file.what)
+                                .setDesc(
+                                    there
+                                        ? `On this device, ${megabytes(file.bytes)}.`
+                                        : `Not on this device (${megabytes(file.bytes)} when fetched).`
+                                );
+                            if (there)
+                                row.addButton(control =>
+                                    control.setButtonText('Remove').onClick(() => {
+                                        void plugin
+                                            .removeScanFile(file)
+                                            .then(list, error => new Notice(noticeText(error)));
+                                    })
+                                );
+                        }
+                    },
+                    error => new Notice(noticeText(error))
+                );
+            };
+            list();
+        });
 
-        new Setting(root)
-            .setName('Coming from Annotator 0.2')
-            .setHeading()
-            .setDesc('Existing annotation notes are already in the format this reader uses. Nothing needs converting.');
-        new Setting(root)
-            .setName('Check my annotation notes')
-            .setDesc('Counts your annotated sources and highlights and lists anything that cannot be read. Read-only.')
-            .addButton(control =>
-                control
-                    .setButtonText('Check')
-                    .setCta()
-                    .onClick(() => plugin.openMigration())
-            );
+        to.section(
+            'Coming from version 0.2',
+            'Existing annotation notes are already in the format this reader uses. Nothing needs converting.'
+        );
+        to.row(
+            'Check my annotation notes',
+            'Counts your annotated sources and highlights and lists anything that cannot be read. Read-only.',
+            setting =>
+                setting.addButton(control =>
+                    control
+                        .setButtonText('Check')
+                        .setCta()
+                        .onClick(() => plugin.openMigration())
+                )
+        );
+        return to;
     }
     /** The selection bar's letter keys: each one character, none a number, no two the same; and back to h, a and s. */
-    private selectionKeySettings(root: HTMLElement) {
+    private selectionKeySettings(to: SettingSections) {
         const plugin = this.plugin;
-        new Setting(root)
-            .setName('Keys on a selection')
-            .setHeading()
-            .setDesc(
-                'While the bar by a selection is open, these keys act on it; 1–6 pick a colour and Escape closes it. With Shift, the mark key also copies the link (with a letter key). Each action is also a command, which Obsidian\u2019s Hotkeys settings can give any key.'
-            );
+        to.section(
+            'Keys on a selection',
+            'While the bar by a selection is open, these keys act on it; 1–6 pick a colour and Escape closes it. With Shift, the mark key also copies the link (with a letter key). Each action is also a command, which Obsidian\u2019s Hotkeys settings can give any key.'
+        );
         for (const name of SELECTION_KEY_NAMES) {
-            const setting = new Setting(root).setName(SELECTION_KEY_LABELS[name]);
-            setting.settingEl.addClass('annotator-key-setting');
-            // Why a key typed here is not taken, said where the setting is described and read out as it changes.
-            const said = setting.descEl.createSpan({ cls: 'annotator-key-problem', attr: { role: 'status' } });
-            setting.addText(control => {
-                const input = control.inputEl;
-                const show = (problem: string | null) => {
-                    said.textContent = problem || '';
-                    input.classList.toggle('is-invalid', !!problem);
-                    input.setAttribute('aria-invalid', problem ? 'true' : 'false');
-                };
-                input.classList.add('annotator-key-field');
-                input.setAttribute('aria-label', `Key: ${SELECTION_KEY_LABELS[name]}`);
-                input.spellcheck = false;
-                input.autocapitalize = 'off';
-                control
-                    .setPlaceholder(DEFAULT_SELECTION_KEYS[name])
-                    .setValue(plugin.selectionKeys[name])
-                    .onChange(value => {
-                        void plugin.setSelectionKey(name, value).then(show, error => new Notice(noticeText(error)));
+            to.row(SELECTION_KEY_LABELS[name], '', setting => {
+                setting.settingEl.addClass('annotator-key-setting');
+                // Why a key typed here is not taken, said where the setting is described and read out as it changes.
+                const said = setting.descEl.createSpan({ cls: 'annotator-key-problem', attr: { role: 'status' } });
+                setting.addText(control => {
+                    const input = control.inputEl;
+                    const show = (problem: string | null) => {
+                        said.textContent = problem || '';
+                        input.classList.toggle('is-invalid', !!problem);
+                        input.setAttribute('aria-invalid', problem ? 'true' : 'false');
+                    };
+                    input.classList.add('annotator-key-field');
+                    input.setAttribute('aria-label', `Key: ${SELECTION_KEY_LABELS[name]}`);
+                    input.spellcheck = false;
+                    input.autocapitalize = 'off';
+                    control
+                        .setPlaceholder(DEFAULT_SELECTION_KEYS[name])
+                        .setValue(plugin.selectionKeys[name])
+                        .onChange(value => {
+                            void plugin.setSelectionKey(name, value).then(show, error => new Notice(noticeText(error)));
+                        });
+                    // Left with a key that was not taken, the field shows again the key in use.
+                    input.addEventListener('blur', () => {
+                        input.value = plugin.selectionKeys[name];
+                        show(null);
                     });
-                // Left with a key that was not taken, the field shows again the key in use.
-                input.addEventListener('blur', () => {
-                    input.value = plugin.selectionKeys[name];
-                    show(null);
                 });
             });
         }
-        new Setting(root)
-            .setName('Back to H, A and S')
-            .setDesc('The keys the bar had to begin with.')
-            .addButton(control =>
+        to.row('Back to H, A and S', 'The keys the bar had to begin with.', setting =>
+            setting.addButton(control =>
                 control.setButtonText('Reset').onClick(() => {
                     void plugin.resetSelectionKeys().then(
-                        () => this.display(),
+                        () => this.redraw(),
                         error => new Notice(noticeText(error))
                     );
                 })
-            );
+            )
+        );
     }
+    /** “Do it yourself”, as last drawn: unfolded when Install could not do it. */
+    private byHand: HTMLDetailsElement | null = null;
     /** What the last press of Install or Uninstall came to, shown once, when the settings are drawn again. */
     private openWithSaid: { text: string; warning: boolean } | null = null;
     /** How a PDF or a book reaches the reader from outside Obsidian, on this device: the app, its key and its recipe. */
-    private openWith(root: HTMLElement) {
-        const plugin = this.plugin,
-            device = plugin.openDeviceState(),
-            vault = plugin.openVaultName();
+    private openWith(to: SettingSections) {
+        const plugin = this.plugin;
         const copy = (words: string) => {
             void navigator.clipboard.writeText(words).then(
                 () => new Notice('Copied.'),
@@ -10639,77 +10754,82 @@ class NativeSettings extends PluginSettingTab {
             box.setAttribute('aria-label', setting.nameEl.textContent || 'Text to copy');
             setting.addButton(control => control.setButtonText('Copy').onClick(() => copy(words)));
         };
-        const heading = new Setting(root).setName('Open from outside Obsidian').setHeading();
         if (Platform.isMobile) {
-            heading.setDesc(
+            to.section(
+                'Open from outside Obsidian',
                 'On a phone or tablet, Annotator reads a PDF or a book from the vault only: it cannot be handed over from the file manager or a share sheet where it is, so it is copied into the vault first. Share a PDF to Obsidian and choose Import into vault, then Open in Annotator. A book is saved into the vault’s folder with the file manager. The README says how, under “Open a file from outside Obsidian”.'
             );
-            shown(
-                new Setting(root)
-                    .setName('Address for a file in this vault')
-                    .setDesc(
-                        'For a Shortcut or an automation: first save the PDF or book into this vault, then open this address with the file’s path in the vault added to it, URL-encoded.'
-                    ),
-                fileAddress({ vault, key: '' }),
-                true
+            to.row(
+                'Address for a file in this vault',
+                'For a Shortcut or an automation: first save the PDF or book into this vault, then open this address with the file’s path in the vault added to it, URL-encoded.',
+                setting => shown(setting, fileAddress({ vault: plugin.openVaultName(), key: '' }), true)
             );
-            this.bookmarkletSetting(root);
+            this.bookmarkletSetting(to);
             return;
         }
-        heading.setDesc(
+        to.section(
+            'Open from outside Obsidian',
             'A PDF or a book can be handed to Annotator from the file manager, with Open with, and a page from your browser with the bookmarklet. The README says how for each system, under “Open a file from outside Obsidian”.'
         );
-        const place = plugin.openWithPlace(),
-            system = place?.system ?? (Platform.isMacOS ? 'mac' : Platform.isWin ? 'windows' : 'linux'),
-            manual = root.ownerDocument.createElement('details');
-        manual.className = 'annotator-open-with-manual';
-        if (place) this.openWithApp(root, system, manual);
-        const key = new Setting(root)
-            .setName('This computer’s key')
-            .setDesc(
+        const system = () =>
+            plugin.openWithPlace()?.system ?? (Platform.isMacOS ? 'mac' : Platform.isWin ? 'windows' : 'linux');
+        to.row(
+            'Open with Annotator',
+            '',
+            setting => this.openWithApp(setting, system()),
+            () => !!plugin.openWithPlace()
+        );
+        to.row('This computer’s key', '', key => {
+            const device = plugin.openDeviceState();
+            key.setDesc(
                 device.key
                     ? 'A file outside the vault is opened only when the request carries this key, which a web page cannot know. The key is kept on this computer only, and is written into Open with Annotator and the recipe.'
                     : 'A file outside the vault is opened only when the request carries a key that this computer made, which a web page cannot know. Install makes one; until there is one, no request from outside is followed to a file outside the vault.'
             );
-        if (!device.key)
-            key.addButton(control => {
-                control.setButtonText('Make a key').onClick(() => {
-                    plugin.newOpenKey();
-                    this.display();
-                });
-                if (!place) control.setCta();
-            });
-        else {
-            key.addButton(control =>
-                control
-                    .setButtonText('New key')
-                    .setTooltip('Open with Annotator and recipes made with the old key stop being answered.')
-                    .onClick(() => {
+            if (!device.key)
+                key.addButton(control => {
+                    control.setButtonText('Make a key').onClick(() => {
                         plugin.newOpenKey();
-                        this.display();
-                    })
-            );
-            key.addButton(control =>
-                control
-                    .setButtonText('Remove')
-                    .setWarning()
-                    .onClick(() => {
-                        plugin.dropOpenKey();
-                        this.display();
-                    })
-            );
-        }
-        if (device.key) {
-            root.append(manual);
-            manual.createEl('summary', { text: 'Do it yourself' });
-            const values = { vault, key: device.key },
-                recipe =
-                    system === 'mac'
+                        this.redraw();
+                    });
+                    if (!plugin.openWithPlace()) control.setCta();
+                });
+            else {
+                key.addButton(control =>
+                    control
+                        .setButtonText('New key')
+                        .setTooltip('Open with Annotator and recipes made with the old key stop being answered.')
+                        .onClick(() => {
+                            plugin.newOpenKey();
+                            this.redraw();
+                        })
+                );
+                key.addButton(control =>
+                    control
+                        .setButtonText('Remove')
+                        .setWarning()
+                        .onClick(() => {
+                            plugin.dropOpenKey();
+                            this.redraw();
+                        })
+                );
+            }
+        });
+        to.block(
+            parent => {
+                const { key } = plugin.openDeviceState();
+                if (!key) return;
+                const values = { vault: plugin.openVaultName(), key },
+                    manual = parent.createEl('details', { cls: 'annotator-open-with-manual' });
+                this.byHand = manual;
+                manual.createEl('summary', { text: 'Do it yourself' });
+                const recipe =
+                    system() === 'mac'
                         ? {
                               words: macRecipe(values),
                               how: 'What Install does, to paste into Terminal yourself. It makes “Open with Annotator” in the Applications folder of your home folder, from a script you can read; nothing is downloaded.'
                           }
-                        : system === 'windows'
+                        : system() === 'windows'
                           ? {
                                 words: windowsRecipe(values),
                                 how: 'What Install does, to paste into a PowerShell window yourself. It adds “Open with Annotator” for PDFs and books, for your account only.'
@@ -10718,97 +10838,109 @@ class NativeSettings extends PluginSettingTab {
                                 words: linuxRecipe(values),
                                 how: 'What Install does, to paste into a terminal yourself. It writes a small script and a desktop entry under your home folder.'
                             };
-            shown(new Setting(manual).setName('Recipe for this computer').setDesc(recipe.how), recipe.words);
-            shown(
-                new Setting(manual)
-                    .setName('The address itself')
-                    .setDesc(
-                        'For a script of your own: this address, with the full path of the PDF or book added to it, URL-encoded.'
-                    ),
-                sourceAddress(values),
-                true
-            );
-        }
-        // Where files are read where they are, no folder is asked about; the list matters only where they are copied in.
-        if (device.key && !(plugin.opensInPlace() && !device.folders.length)) this.openFolders(root, device);
-        this.bookmarkletSetting(root);
+                shown(new Setting(manual).setName('Recipe for this computer').setDesc(recipe.how), recipe.words);
+                shown(
+                    new Setting(manual)
+                        .setName('The address itself')
+                        .setDesc(
+                            'For a script of your own: this address, with the full path of the PDF or book added to it, URL-encoded.'
+                        ),
+                    sourceAddress(values),
+                    true
+                );
+            },
+            () => !!plugin.openDeviceState().key
+        );
+        this.openFolders(to);
+        this.bookmarkletSetting(to);
     }
     /** The folders files are copied from without a question, on this computer. */
-    private openFolders(root: HTMLElement, device: OpenDevice) {
+    private openFolders(to: SettingSections) {
         const plugin = this.plugin;
-        const folders = new Setting(root)
-            .setName('Folders files are copied from without a question')
-            .setDesc(
-                device.folders.length
-                    ? `${device.folders.map(folder => shownPath(folder, 80)).join('  ·  ')}${plugin.opensInPlace() ? '. Files are read where they are here, so this list is used only where they are copied in.' : ''}`
-                    : 'None yet. The first file from a folder is asked about, and “Always from this folder” adds the folder here.'
-            );
-        if (device.folders.length)
-            folders.addButton(control =>
-                control.setButtonText('Forget them').onClick(() => {
-                    plugin.forgetOpenFolders();
-                    this.display();
-                })
-            );
+        to.row(
+            'Folders files are copied from without a question',
+            '',
+            folders => {
+                const device = plugin.openDeviceState();
+                folders.setDesc(
+                    device.folders.length
+                        ? `${device.folders.map(folder => shownPath(folder, 80)).join('  ·  ')}${plugin.opensInPlace() ? '. Files are read where they are here, so this list is used only where they are copied in.' : ''}`
+                        : 'None yet. The first file from a folder is asked about, and “Always from this folder” adds the folder here.'
+                );
+                if (device.folders.length)
+                    folders.addButton(control =>
+                        control.setButtonText('Forget them').onClick(() => {
+                            plugin.forgetOpenFolders();
+                            this.redraw();
+                        })
+                    );
+            },
+            // Where files are read where they are, no folder is asked about; the list matters only where they are copied in.
+            () => {
+                const device = plugin.openDeviceState();
+                return !!device.key && !(plugin.opensInPlace() && !device.folders.length);
+            }
+        );
     }
     /**
      * Bookmarklet: a link to drag to a browser's bookmarks bar, which hands the page shown to Annotator. It carries
      * no key, so Annotator waits for a press before it fetches anything (docs/SECURITY.md says why). Nothing is put
      * on the clipboard: the text is there to select, for a browser that does not take the link by dragging.
      */
-    private bookmarkletSetting(root: HTMLElement) {
-        const code = bookmarklet(this.app.vault.getName?.() || ''),
-            name = 'Annotate in Annotator';
-        const setting = new Setting(root)
-            .setName('Bookmarklet')
-            .setDesc(
-                Platform.isMobile
-                    ? 'Hands the page your browser shows to Annotator: a PDF, a book, a video or a web page. Phone browsers make bookmarklets awkward: make a bookmark of any page, then change its address to the text below (Copy copies it); Annotator then asks for a press in Obsidian before it fetches anything. On Android, Share in the browser, then Obsidian, then Annotate in Annotator, is easier, and needs no press.'
-                    : 'Drag the link to your browser’s bookmarks bar. On any page, it hands the page to Annotator: a PDF, a book, a video or a web page. Annotator asks for a press in Obsidian before it fetches anything. If your browser does not take the link, make a bookmark and give it the text below as its address: Copy copies it.'
-            );
-        setting.settingEl.addClass('annotator-open-with-block', 'annotator-bookmarklet');
-        if (!Platform.isMobile) {
-            const link = setting.controlEl.createEl('a', {
-                cls: 'annotator-bookmarklet-link',
-                text: name,
-                attr: { href: code, draggable: 'true', 'aria-label': `${name}: drag to your bookmarks bar` }
-            });
-            // Pressed here it would run in Obsidian itself: only dragging it away does anything.
-            link.addEventListener('click', event => {
-                event.preventDefault();
-                new Notice('Drag this link to your browser’s bookmarks bar.');
-            });
-            link.addEventListener('dragstart', event => {
-                event.dataTransfer?.setData('text/uri-list', code);
-                event.dataTransfer?.setData('text/plain', code);
-                event.dataTransfer?.setData('text/x-moz-url', `${code}\n${name}`);
-            });
-        }
-        // The whole of it, wrapped and readable: what it does can be read before it is used. Copy is there for a
-        // browser that does not take the link by dragging (and for a phone, where nothing can be dragged).
-        setting.addButton(control =>
-            control
-                .setButtonText('Copy')
-                .setTooltip('Copy the bookmarklet, to paste as a new bookmark’s address')
-                .onClick(() => {
-                    void this.writeClipboard(code).then(
-                        () => new Notice('Copied. Paste it as the address of a new bookmark.'),
-                        () => new Notice('Could not copy. Select the text and copy it by hand.')
-                    );
-                })
+    private bookmarkletSetting(to: SettingSections) {
+        to.row(
+            'Bookmarklet',
+            Platform.isMobile
+                ? 'Hands the page your browser shows to Annotator: a PDF, a book, a video or a web page. Phone browsers make bookmarklets awkward: make a bookmark of any page, then change its address to the text below (Copy copies it); Annotator then asks for a press in Obsidian before it fetches anything. On Android, Share in the browser, then Obsidian, then Annotate in Annotator, is easier, and needs no press.'
+                : 'Drag the link to your browser’s bookmarks bar. On any page, it hands the page to Annotator: a PDF, a book, a video or a web page. Annotator asks for a press in Obsidian before it fetches anything. If your browser does not take the link, make a bookmark and give it the text below as its address: Copy copies it.',
+            setting => {
+                const code = bookmarklet(this.app.vault.getName?.() || ''),
+                    name = 'Annotate in Annotator';
+                setting.settingEl.addClass('annotator-open-with-block', 'annotator-bookmarklet');
+                if (!Platform.isMobile) {
+                    const link = setting.controlEl.createEl('a', {
+                        cls: 'annotator-bookmarklet-link',
+                        text: name,
+                        attr: { href: code, draggable: 'true', 'aria-label': `${name}: drag to your bookmarks bar` }
+                    });
+                    // Pressed here it would run in Obsidian itself: only dragging it away does anything.
+                    link.addEventListener('click', event => {
+                        event.preventDefault();
+                        new Notice('Drag this link to your browser’s bookmarks bar.');
+                    });
+                    link.addEventListener('dragstart', event => {
+                        event.dataTransfer?.setData('text/uri-list', code);
+                        event.dataTransfer?.setData('text/plain', code);
+                        event.dataTransfer?.setData('text/x-moz-url', `${code}\n${name}`);
+                    });
+                }
+                // The whole of it, wrapped and readable: what it does can be read before it is used. Copy is there for a
+                // browser that does not take the link by dragging (and for a phone, where nothing can be dragged).
+                setting.addButton(control =>
+                    control
+                        .setButtonText('Copy')
+                        .setTooltip('Copy the bookmarklet, to paste as a new bookmark’s address')
+                        .onClick(() => {
+                            void this.writeClipboard(code).then(
+                                () => new Notice('Copied. Paste it as the address of a new bookmark.'),
+                                () => new Notice('Could not copy. Select the text and copy it by hand.')
+                            );
+                        })
+                );
+                setting.controlEl.createEl('code', {
+                    cls: 'annotator-bookmarklet-code',
+                    text: code,
+                    attr: { 'aria-label': 'The bookmarklet’s address' }
+                });
+            }
         );
-        setting.controlEl.createEl('code', {
-            cls: 'annotator-bookmarklet-code',
-            text: code,
-            attr: { 'aria-label': 'The bookmarklet’s address' }
-        });
     }
     /** Puts words on the clipboard when the reader presses Copy. Replaceable (tests). */
     writeClipboard: (words: string) => Promise<void> = words => navigator.clipboard.writeText(words);
     /** The row with Install and Uninstall, and what is there now. */
-    private openWithApp(root: HTMLElement, system: 'mac' | 'windows' | 'linux', manual: HTMLDetailsElement) {
+    private openWithApp(row: Setting, system: 'mac' | 'windows' | 'linux') {
+        row.setClass('annotator-open-with-app');
         const plugin = this.plugin,
-            row = new Setting(root).setName('Open with Annotator').setClass('annotator-open-with-app'),
             about = row.descEl.createDiv(),
             state = row.descEl.createDiv({ cls: 'annotator-open-with-state', attr: { role: 'status' } }),
             outcome = this.openWithSaid;
@@ -10835,14 +10967,14 @@ class NativeSettings extends PluginSettingTab {
                     new Notice(
                         installing ? '“Open with Annotator” is installed.' : '“Open with Annotator” is uninstalled.'
                     );
-                    this.display();
+                    this.redraw();
                 },
                 error => {
                     this.openWithSaid = {
                         text: `${installing ? 'Could not install' : 'Could not uninstall'}: ${noticeText(error)} The recipe under “Do it yourself” does the same by hand.`,
                         warning: true
                     };
-                    this.display();
+                    this.redraw();
                 }
             );
         };
@@ -10856,7 +10988,7 @@ class NativeSettings extends PluginSettingTab {
                           ? 'Installed on this computer, but made for another vault or an older key: files opened with it do not reach this vault. Install again to make it open them here.'
                           : 'Not installed on this computer.'
                 );
-            if (outcome?.warning) manual.open = true;
+            if (outcome?.warning && this.byHand) this.byHand.open = true;
             // Drawn again after a press, the settings start at the top: what the press came to is brought into view.
             if (outcome) row.settingEl.scrollIntoView?.({ block: 'center' });
             row.addButton(control => {
