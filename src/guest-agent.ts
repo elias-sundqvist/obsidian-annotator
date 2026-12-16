@@ -584,7 +584,7 @@ export function guestAgent(command: GuestCommand) {
             }
             const rect = selected.getRangeAt(0).getBoundingClientRect();
             hideMenu();
-            menu = page.createElement('div');
+            menu = page.createElementNS('http://www.w3.org/1999/xhtml', 'div');
             menu.dataset.obsidianAnnotatorUi = owner;
             menu.setAttribute('role', 'toolbar');
             menu.setAttribute('aria-label', 'Annotation actions');
@@ -605,7 +605,7 @@ export function guestAgent(command: GuestCommand) {
                 ['annotate', 'Annotate (a)'],
                 ['highlight', 'Highlight (h)']
             ] as const) {
-                const button = page.createElement('button');
+                const button = page.createElementNS('http://www.w3.org/1999/xhtml', 'button');
                 button.textContent = label;
                 button.setAttribute('aria-label', label);
                 Object.assign(button.style, {

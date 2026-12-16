@@ -903,7 +903,7 @@ export class EpubView extends FileView {
         const book = this.book,
             chapter = book.chapters[index],
             original = this.resolver.sections[index].root;
-        const root = this.contentEl.ownerDocument.createElement('section');
+        const root = this.contentEl.ownerDocument.win.createEl('section');
         root.className = 'annotator-epub-chapter';
         root.dataset.chapter = String(index);
         const next = [...this.mounts].filter(([at]) => at > index).sort(([a], [b]) => a - b)[0]?.[1].root;

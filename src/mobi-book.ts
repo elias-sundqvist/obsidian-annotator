@@ -30,6 +30,7 @@
 import { EPUB_FONT_BYTE_LIMIT, pictureMime, type Chapter, type Publication } from './epub-book';
 import { fixedPageViewport, type PageViewport } from './epub-layout';
 import { inertHtml, passiveSvgImage } from './dom-source';
+import { XHTML_NS } from './passive-markup';
 import { digest } from './source';
 
 export const MOBI_BYTE_LIMIT = 64 * 1024 * 1024;
@@ -662,7 +663,7 @@ function presentational(body: HTMLElement) {
         element.setAttribute('style', `${before ? `${before.replace(/;?\s*$/, '')}; ` : ''}${property}: ${value}`);
     };
     const rename = (element: Element, tag: string) => {
-        const made = doc.createElement(tag);
+        const made = doc.createElementNS(XHTML_NS, tag);
         for (const item of Array.from(element.attributes)) made.setAttribute(item.name, item.value);
         while (element.firstChild) made.appendChild(element.firstChild);
         element.replaceWith(made);

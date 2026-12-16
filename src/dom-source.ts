@@ -1,6 +1,6 @@
 import type { Annotation } from './codec';
 import { figureOf } from './area';
-import { foreignElement, SVG_NS } from './passive-markup';
+import { foreignElement, SVG_NS, XHTML_NS } from './passive-markup';
 import { domRange, findQuotes, indexLayer, normalize, type TextNodeIndex } from './anchors';
 import { describeHtml, rangeFromHtml } from './html-selectors';
 import { bindMarkAction } from './mark-actions';
@@ -127,7 +127,7 @@ export function projectHtml(
         // self-closing <a id="..."/> can wrap subsequent prose; never give that
         // prose Obsidian's link styling when there is no navigable destination.
         const link = tag === 'a' && source.getAttribute('href');
-        const out = doc.createElement(allowed.has(tag) && (tag !== 'a' || link) ? tag : 'span');
+        const out = doc.createElementNS(XHTML_NS, allowed.has(tag) && (tag !== 'a' || link) ? tag : 'span');
         parent.appendChild(out);
         elements.set(source, out);
         if (source.id) out.id = prefix + source.id;
@@ -417,7 +417,7 @@ export class RangePainter {
         this.lines = null;
         if (this.stopped || !this.root.isConnected) return;
         this.root.classList.add('annotator-reading-surface');
-        const overlay = this.root.ownerDocument.createElement('div');
+        const overlay = this.root.ownerDocument.win.createDiv();
         overlay.className = 'annotator-native-marks';
         this.root.appendChild(overlay);
         this.marks = overlay;
@@ -425,7 +425,7 @@ export class RangePainter {
         for (const { id, range } of this.ranges())
             for (const rect of Array.from(range.getClientRects())) {
                 if (rect.width < 0.5 || rect.height < 0.5) continue;
-                const button = this.root.ownerDocument.createElement('button');
+                const button = this.root.ownerDocument.win.createEl('button');
                 button.className = 'annotator-native-mark';
                 button.dataset.annotationId = id;
                 const row = this.annotationOf(id),
@@ -459,7 +459,7 @@ export class RangePainter {
                 // Highlights are blended into the text they lie on; a frame around a picture is drawn over it as it is, in a layer of its own.
                 if (picture) {
                     if (!this.frames) {
-                        this.frames = this.root.ownerDocument.createElement('div');
+                        this.frames = this.root.ownerDocument.win.createDiv();
                         this.frames.className = 'annotator-native-marks annotator-figure-marks';
                         this.root.appendChild(this.frames);
                     }
@@ -467,7 +467,7 @@ export class RangePainter {
                 } else if (styleOf(row) !== 'highlight') {
                     // An underline, a strike-out or a squiggly line is thin: it is drawn at full strength in a layer of its own, just over the tints.
                     if (!this.lines) {
-                        this.lines = this.root.ownerDocument.createElement('div');
+                        this.lines = this.root.ownerDocument.win.createDiv();
                         this.lines.className = 'annotator-native-marks annotator-line-marks';
                         this.root.insertBefore(this.lines, overlay.nextSibling);
                     }
@@ -501,8 +501,8 @@ export function passiveSvgImage(xml: string, document: Document): string | null 
         parsed.documentElement.localName !== 'svg'
     )
         return null;
-    const original = document.createElement('div'),
-        rendered = document.createElement('div');
+    const original = document.win.createDiv(),
+        rendered = document.win.createDiv();
     original.appendChild(parsed.documentElement);
     projectHtml(original, rendered, { idPrefix: 'epub-asset-' });
     return rendered.firstElementChild

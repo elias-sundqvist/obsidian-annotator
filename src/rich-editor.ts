@@ -71,7 +71,7 @@ function hostEditorClass(app: App, document: Document): HostEditorClass | null {
             }
         ).embedRegistry?.embedByExtension?.md;
         if (typeof create === 'function') {
-            const embed = create({ app, containerEl: document.createElement('div') }, null, '');
+            const embed = create({ app, containerEl: document.win.createDiv() }, null, '');
             try {
                 embed.editable = true;
                 embed.showEditor();
@@ -105,7 +105,7 @@ function hostEditorClass(app: App, document: Document): HostEditorClass | null {
 export function createCommentEditor(app: App, document: Document, options: CommentEditorOptions): CommentEditor | null {
     const Base = hostEditorClass(app, document);
     if (!Base) return null;
-    const el = document.createElement('div');
+    const el = document.win.createDiv();
     el.className = 'annotator-rich-editor';
     let host: HostEditor | null = null,
         destroyed = false;

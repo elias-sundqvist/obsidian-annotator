@@ -90,7 +90,7 @@ export class BrowserVideo implements VideoPlayback {
         private source: string,
         private status: (text: string) => void
     ) {
-        this.element = container.ownerDocument.createElement('video');
+        this.element = container.ownerDocument.win.createEl('video');
         this.element.className = 'annotator-video-player';
         this.element.controls = true;
         this.element.playsInline = true;
@@ -141,7 +141,7 @@ export class BrowserVideo implements VideoPlayback {
             height = video.videoHeight;
         if (this.time() === null || !width || !height || video.readyState < 2) return null;
         try {
-            const canvas = video.ownerDocument.createElement('canvas');
+            const canvas = video.ownerDocument.win.createEl('canvas');
             canvas.width = width;
             canvas.height = height;
             const context = canvas.getContext('2d');
@@ -326,7 +326,7 @@ export class EmbeddedYouTube implements VideoPlayback {
         private status: (text: string) => void
     ) {
         this.window = container.ownerDocument.defaultView!;
-        this.element = container.ownerDocument.createElement('iframe');
+        this.element = container.ownerDocument.win.createEl('iframe');
         this.element.className = 'annotator-video-player';
         this.element.title = 'Video player';
         this.element.setAttribute(
@@ -388,13 +388,13 @@ export class EmbeddedYouTube implements VideoPlayback {
         this.cancel(new Error(this.error));
         this.cancelControl(new Error(this.error));
         const doc = this.element.ownerDocument,
-            box = doc.createElement('div');
+            box = doc.win.createDiv();
         box.className = 'annotator-video-unavailable';
-        const text = doc.createElement('p');
+        const text = doc.win.createEl('p');
         text.textContent = 'YouTube videos can’t play inside Obsidian on iOS. Your annotations are below.';
         this.away = true;
         const url = new URL(this.elsewhere(this.start)!);
-        const link = doc.createElement('a');
+        const link = doc.win.createEl('a');
         link.className = 'annotator-video-open external-link';
         link.href = url.href;
         link.textContent = 'Open in YouTube';

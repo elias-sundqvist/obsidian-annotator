@@ -409,9 +409,9 @@ export class LiveWebHost {
         // What the reader is doing, and the way out, in the host's own window: over the page, not in it.
         const container = this.coreView.containerEl,
             page = container.ownerDocument,
-            hint = page.createElement('div'),
-            words = page.createElement('span'),
-            cancel = page.createElement('button');
+            hint = page.win.createDiv(),
+            words = page.win.createSpan(),
+            cancel = page.win.createEl('button');
         hint.className = 'annotator-area-hint annotator-figure-hint';
         words.setAttribute('role', 'status');
         words.textContent = 'Choose a picture on the page to keep with a note.';
@@ -460,8 +460,8 @@ export class LiveWebHost {
     private confirmFigure(capture: WebFigureCapture, navigation: number) {
         const container = this.coreView.containerEl,
             page = container.ownerDocument,
-            bar = page.createElement('div'),
-            words = page.createElement('span');
+            bar = page.win.createDiv(),
+            words = page.win.createSpan();
         bar.className = 'annotator-area-hint annotator-figure-hint annotator-figure-confirm';
         bar.setAttribute('role', 'dialog');
         bar.setAttribute('aria-label', 'Keep this picture with a note?');
@@ -471,7 +471,7 @@ export class LiveWebHost {
                 preview = URL.createObjectURL(
                     new Blob([capture.image.bytes.slice().buffer], { type: capture.image.mime })
                 );
-                const shown = page.createElement('img');
+                const shown = page.win.createEl('img');
                 shown.className = 'annotator-figure-preview';
                 shown.alt = '';
                 shown.src = preview;
@@ -488,17 +488,17 @@ export class LiveWebHost {
             : 'The picture could not be taken from the page. Keep a note at its place?';
         bar.appendChild(words);
         if (capture.words) {
-            const about = page.createElement('span');
+            const about = page.win.createSpan();
             about.className = 'annotator-figure-about';
             about.dir = 'auto';
             about.textContent = capture.words;
             bar.appendChild(about);
         }
         // The three answers stay together on one line, whatever the width.
-        const answers = page.createElement('span');
+        const answers = page.win.createSpan();
         answers.className = 'annotator-figure-buttons';
         const button = (label: string, run: () => void, primary = false) => {
-            const made = page.createElement('button');
+            const made = page.win.createEl('button');
             made.type = 'button';
             made.textContent = label;
             if (primary) made.className = 'mod-cta';

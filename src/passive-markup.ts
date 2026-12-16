@@ -1,5 +1,11 @@
 /** Passive foreign markup constructors. Never adopt source nodes, CSS, handlers or external URLs. */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
+/**
+ * HTML's own namespace. An element made with it belongs to the document it is made in, which Obsidian's `createEl`
+ * cannot promise: that makes the element in a window, and a picture in a window's document starts to load, where one
+ * in a parsed document does not.
+ */
+export const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 export const MATH_NS = 'http://www.w3.org/1998/Math/MathML';
 const svgTags = new Map(
     'svg a g defs symbol use path rect circle ellipse line polyline polygon text tspan textPath title desc clipPath mask linearGradient radialGradient stop marker image'

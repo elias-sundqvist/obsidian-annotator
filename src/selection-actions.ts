@@ -105,7 +105,7 @@ export class SelectionActions {
         this.keys = keys || DEFAULT_SELECTION_KEYS;
         // A live web page draws every mark as a highlight, so its bar offers no other style and makes none.
         this.style = this.offered ? DEFAULT_STYLE : style || DEFAULT_STYLE;
-        const menu = this.doc.createElement('div');
+        const menu = this.doc.win.createDiv();
         this.menu = menu;
         menu.className = 'annotator-selection-actions';
         menu.setAttribute('role', 'toolbar');
@@ -113,22 +113,22 @@ export class SelectionActions {
         if (!this.offered) {
             // One control for four styles: it shows the style in use, and a press takes the next. The swatches
             // beside it then show as that kind of mark, so it is plain what a press of one will make.
-            const cycle = this.doc.createElement('button');
+            const cycle = this.doc.win.createEl('button');
             cycle.className = 'annotator-selection-style';
             cycle.onpointerdown = event => event.preventDefault();
             cycle.onclick = () => this.cycle();
             menu.appendChild(cycle);
             // Said to a screen reader when the style changes; the button's new name alone is not announced.
-            const said = this.doc.createElement('span');
+            const said = this.doc.win.createSpan();
             said.className = 'annotator-selection-said';
             said.setAttribute('role', 'status');
             menu.appendChild(said);
         }
-        const swatches = this.doc.createElement('div');
+        const swatches = this.doc.win.createDiv();
         swatches.className = 'annotator-selection-inks';
         menu.appendChild(swatches);
         for (const ink of INKS) {
-            const button = this.doc.createElement('button');
+            const button = this.doc.win.createEl('button');
             button.className = 'annotator-ink-swatch';
             button.dataset.annotatorInk = ink;
             // The remembered ink is *the* highlight action; the others are one-press alternatives.
@@ -140,7 +140,7 @@ export class SelectionActions {
             swatches.appendChild(button);
         }
         this.showStyle();
-        const note = this.doc.createElement('button');
+        const note = this.doc.win.createEl('button');
         note.className = 'annotator-selection-note';
         note.setAttribute('aria-label', `Annotate selection (${this.keys.note})`);
         const icon = this.doc.createElementNS(SVG, 'svg');
@@ -151,7 +151,7 @@ export class SelectionActions {
             path.setAttribute('d', d);
             icon.appendChild(path);
         }
-        const label = this.doc.createElement('span');
+        const label = this.doc.win.createSpan();
         label.textContent = 'Note';
         note.append(icon, label);
         note.onpointerdown = event => event.preventDefault();
@@ -159,7 +159,7 @@ export class SelectionActions {
         menu.appendChild(note);
         if (words !== undefined) {
             const text = words.replace(/\s+/g, ' ').trim(),
-                preview = this.doc.createElement('span');
+                preview = this.doc.win.createSpan();
             preview.className = 'annotator-selection-preview';
             preview.textContent = `“${text.length > 90 ? `${text.slice(0, 89).trimEnd()}…` : text}”`;
             menu.classList.add('is-offer');

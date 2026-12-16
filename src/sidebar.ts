@@ -1521,7 +1521,7 @@ export class AnnotationView extends ItemView {
                     }
                     const margin = thickest * 2,
                         doc = card.ownerDocument,
-                        svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+                        svg = doc.win.createSvg('svg'),
                         wide = right - left + 2 * margin;
                     svg.setAttribute('class', 'annotator-card-drawing');
                     svg.setAttribute(
@@ -1531,7 +1531,7 @@ export class AnnotationView extends ItemView {
                     svg.setAttribute('role', 'img');
                     svg.setAttribute('aria-label', 'The drawing');
                     for (const line of drawingPaths(drawing.strokes)) {
-                        const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        const path = doc.win.createSvg('path');
                         path.setAttribute('d', line.d);
                         // A small picture of a large drawing still needs a line that can be seen.
                         path.setAttribute('stroke-width', String(Math.max(line.pen, wide / 110)));

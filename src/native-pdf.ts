@@ -568,7 +568,7 @@ export class NativePdf {
                 pages.set(number - 1, { num: page.ref.num, gen: Number(page.ref.gen) || 0 });
         }
         // Part of a text run is cut where the reader's text layer would cut it: by the widths of its letters in the font the layer shows it in.
-        const pen = this.view.contentEl.ownerDocument.createElement('canvas').getContext?.('2d');
+        const pen = this.view.contentEl.ownerDocument.win.createEl('canvas').getContext?.('2d');
         const measure = (item: PdfTextItem, characters: number) => {
             if (!pen || !item.str) return NaN;
             pen.font = `100px ${(item.fontName && families.get(item.fontName)) || 'sans-serif'}`;
@@ -868,7 +868,7 @@ export class NativePdf {
     async areaPictureDrawn(area: PageArea): Promise<Blob | null> {
         const picture = await this.pagePicture(area.page, 2400, area);
         if (!picture) return null;
-        const canvas = this.view.contentEl.ownerDocument.createElement('canvas');
+        const canvas = this.view.contentEl.ownerDocument.win.createEl('canvas');
         canvas.width = picture.width;
         canvas.height = picture.height;
         const context = canvas.getContext('2d');
@@ -1325,11 +1325,11 @@ export class NativePdf {
         }
         const doc = shown.div.ownerDocument;
         shown.div.querySelectorAll('.annotator-citation-flash').forEach(old => old.remove());
-        const layer = doc.createElement('div');
+        const layer = doc.win.createDiv();
         layer.className = 'annotator-citation-flash';
         for (const rect of rects) {
             const [a, b, c, d] = shown.viewport.convertToViewportRectangle([...rect]),
-                box = doc.createElement('div');
+                box = doc.win.createDiv();
             box.className = 'annotator-citation-flash-box';
             box.style.left = `${Math.min(a, c) - 2}px`;
             box.style.top = `${Math.min(b, d) - 2}px`;
@@ -2223,7 +2223,7 @@ export class NativePdf {
         }
         if (this.activeId !== annotation.id) return;
         const doc = pageEl.ownerDocument,
-            grip = doc.createElement('span');
+            grip = doc.win.createSpan();
         grip.className = 'annotator-area-grip is-move';
         grip.setAttribute('aria-hidden', 'true');
         mark.appendChild(grip);
@@ -2404,7 +2404,7 @@ export class NativePdf {
         if (this.activeId !== annotation.id || !this.onAreaChange) return;
         // The area in hand: a grip at its top-left corner to move it, one at its bottom-right to resize it.
         for (const kind of ['move', 'size'] as const) {
-            const grip = pageEl.ownerDocument.createElement('span');
+            const grip = pageEl.ownerDocument.win.createSpan();
             grip.className = `annotator-area-grip is-${kind}`;
             grip.setAttribute('aria-hidden', 'true');
             mark.appendChild(grip);
@@ -3184,7 +3184,7 @@ export class NativePdf {
             if (!(side > 0)) return null;
             const viewport = source.getViewport({ scale: Math.min(300 / 72, long / side), rotation }),
                 ownDocument = this.view.contentEl.ownerDocument,
-                canvas = ownDocument.createElement('canvas');
+                canvas = ownDocument.win.createEl('canvas');
             canvas.width = Math.max(1, Math.round(viewport.width));
             canvas.height = Math.max(1, Math.round(viewport.height));
             const context = canvas.getContext('2d');
@@ -3604,7 +3604,7 @@ export class NativePdf {
                 sh = Math.max(1, Math.min(source.height - sy, Math.round((source.height * area.h) / 10000)));
             // A note's picture need not be tens of megapixels: long edge at most 2000 px.
             const scale = Math.min(1, 2000 / Math.max(sw, sh)),
-                out = page.ownerDocument.createElement('canvas');
+                out = page.ownerDocument.win.createEl('canvas');
             out.width = Math.max(1, Math.round(sw * scale));
             out.height = Math.max(1, Math.round(sh * scale));
             const context = out.getContext('2d');
@@ -3634,7 +3634,7 @@ export class NativePdf {
                     Math.min(4, 2000 / Math.max(1, region), Math.sqrt(8e6 / Math.max(1, base.width * base.height)))
                 );
                 const viewport = source.getViewport({ scale, rotation }),
-                    full = page.ownerDocument.createElement('canvas');
+                    full = page.ownerDocument.win.createEl('canvas');
                 full.width = Math.max(1, Math.ceil(viewport.width));
                 full.height = Math.max(1, Math.ceil(viewport.height));
                 const context = full.getContext('2d');

@@ -642,9 +642,9 @@ export async function applyPublisherStyles(
                     : property === 'list-style'
                       ? expandList
                       : property === 'outline'
-                        ? (value: string) => expandOutline(value, doc.createElement('span').style)
+                        ? (value: string) => expandOutline(value, doc.win.createSpan().style)
                         : property === 'text-emphasis'
-                          ? (value: string) => expandEmphasis(value, doc.createElement('span').style)
+                          ? (value: string) => expandEmphasis(value, doc.win.createSpan().style)
                           : null;
             let shorthandValues = expandShorthand?.(value) || null;
             if (expandShorthand && !shorthandValues) {
@@ -653,7 +653,7 @@ export async function applyPublisherStyles(
                 value = 'unset';
                 shorthandValues = expandShorthand(value);
             }
-            const style = doc.createElement('span').style;
+            const style = doc.win.createSpan().style;
             style.setProperty(property, value);
             if (
                 (property === 'background-attachment' &&

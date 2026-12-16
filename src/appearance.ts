@@ -23,23 +23,23 @@ export function themeChooser(
     current: () => PageTheme,
     choose: (theme: PageTheme) => void
 ): ThemeChooser {
-    const el = doc.createElement('div');
+    const el = doc.win.createDiv();
     el.className = 'annotator-page-themes';
     el.setAttribute('role', 'radiogroup');
     el.setAttribute('aria-label', 'Page colour');
     const buttons = PAGE_THEMES.map(([theme, label, hint]) => {
-        const button = doc.createElement('button');
+        const button = doc.win.createEl('button');
         button.type = 'button';
         button.className = 'annotator-page-theme';
         button.dataset.pageTheme = theme;
         button.setAttribute('role', 'radio');
         button.setAttribute('aria-label', `${label} page`);
         button.setAttribute('aria-description', hint);
-        const swatch = doc.createElement('span');
+        const swatch = doc.win.createSpan();
         swatch.className = 'annotator-page-swatch';
         swatch.setAttribute('aria-hidden', 'true');
         swatch.textContent = 'Aa';
-        const name = doc.createElement('span');
+        const name = doc.win.createSpan();
         name.className = 'annotator-page-theme-name';
         name.textContent = label;
         button.append(swatch, name);
@@ -86,11 +86,11 @@ export function openPageAppearance(
     closed?: () => void
 ): () => void {
     const doc = anchor.ownerDocument,
-        card = doc.createElement('div');
+        card = doc.win.createDiv();
     card.className = 'menu annotator-appearance';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'Page appearance');
-    const title = doc.createElement('div');
+    const title = doc.win.createDiv();
     title.className = 'annotator-appearance-title';
     title.textContent = 'Page colour';
     card.appendChild(title);
@@ -101,14 +101,14 @@ export function openPageAppearance(
     );
     card.appendChild(chooser.el);
     // A dark page keeps its pictures as they are, which hides line drawings in black on a clear ground. Turned with the page they show.
-    const row = doc.createElement('label');
+    const row = doc.win.createEl('label');
     row.className = 'annotator-appearance-option';
-    const box = doc.createElement('input');
+    const box = doc.win.createEl('input');
     box.type = 'checkbox';
     box.checked = preferences().darkFigures === true;
-    const words = doc.createElement('span');
+    const words = doc.win.createSpan();
     words.textContent = 'Darken pictures too';
-    const hint = doc.createElement('span');
+    const hint = doc.win.createSpan();
     hint.className = 'annotator-appearance-hint';
     hint.id = `annotator-figures-${Math.random().toString(36).slice(2)}`;
     hint.textContent = 'On a dark page: shows line drawings that vanish. Photographs look like negatives.';

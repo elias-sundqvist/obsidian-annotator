@@ -25,18 +25,18 @@ export function chooseAnnotation(doc: Document, choices: AnnotationChoice[], ope
         return () => {};
     }
     const previous = doc.activeElement as HTMLElement | null,
-        overlay = doc.createElement('div');
+        overlay = doc.win.createDiv();
     overlay.className = 'annotator-choice-backdrop';
-    const dialog = doc.createElement('div');
+    const dialog = doc.win.createDiv();
     dialog.className = 'annotator-choice-dialog';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
-    const title = doc.createElement('h3');
+    const title = doc.win.createEl('h3');
     title.id = `annotator-choices-${++nextDialog}`;
     title.textContent = 'Choose annotation';
     dialog.setAttribute('aria-labelledby', title.id);
     dialog.append(title);
-    const list = doc.createElement('div');
+    const list = doc.win.createDiv();
     list.className = 'annotator-choice-list';
     dialog.append(list);
     let closed = false;
@@ -51,7 +51,7 @@ export function chooseAnnotation(doc: Document, choices: AnnotationChoice[], ope
     const dispose = () => close();
     const buttons: HTMLButtonElement[] = [];
     for (const [index, choice] of unique.entries()) {
-        const button = doc.createElement('button');
+        const button = doc.win.createEl('button');
         button.textContent = `${index + 1}. ${choice.label || 'Highlight'}`;
         button.onclick = () => {
             if (closed || !overlay.isConnected) return;
@@ -61,7 +61,7 @@ export function chooseAnnotation(doc: Document, choices: AnnotationChoice[], ope
         list.append(button);
         buttons.push(button);
     }
-    const cancel = doc.createElement('button');
+    const cancel = doc.win.createEl('button');
     cancel.textContent = 'Cancel';
     cancel.onclick = dispose;
     dialog.append(cancel);

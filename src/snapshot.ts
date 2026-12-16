@@ -84,7 +84,7 @@ export class SnapshotHost {
             this.archiveRevision = revision;
             this.archive = parsed;
             const source = inertHtml(parsed.html, this.view.contentEl.ownerDocument),
-                retained = this.view.contentEl.ownerDocument.createElement('div');
+                retained = this.view.contentEl.ownerDocument.win.createDiv();
             this.projection = projectHtml(source.body, retained, {
                 selectRoot: source.querySelector('article') || source.querySelector('main') || source.body
             });

@@ -874,7 +874,7 @@ function placeInTree(
  * Undefined where there is no canvas to draw with.
  */
 export function canvasPictures(doc: Document): LinePictures | undefined {
-    const canvas = doc.createElement('canvas'),
+    const canvas = doc.win.createEl('canvas'),
         context = canvas.getContext('2d');
     if (!context) return undefined;
     const family = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';

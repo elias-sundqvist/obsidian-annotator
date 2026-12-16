@@ -66,7 +66,7 @@ export class LegacyAnnotationView extends FileView {
         }
     }
     private element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string) {
-        const element = this.contentEl.ownerDocument.createElement(tag);
+        const element = this.contentEl.ownerDocument.win.createEl(tag);
         element.textContent = text;
         this.contentEl.append(element);
         return element;

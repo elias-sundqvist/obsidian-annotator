@@ -2234,14 +2234,14 @@ export default class AnnotatorPlugin extends Plugin {
         }
         // A press is the reader's yes: a note is made that names the file, and the file is shown through it where it was.
         const page = this.app.workspace.containerEl.ownerDocument,
-            said = page.createDocumentFragment(),
-            copy = page.createElement('button'),
-            place = page.createElement('button');
+            said = page.win.createFragment(),
+            copy = page.win.createEl('button'),
+            place = page.win.createEl('button');
         copy.className = 'mod-cta annotator-outside-copy';
         copy.textContent = 'Annotate a copy in the vault';
         place.className = 'annotator-outside-place';
         place.textContent = 'Annotate where it is';
-        said.append(page.createElement('div'), ...(this.readsInPlace() ? [place] : []), copy);
+        said.append(page.win.createDiv(), ...(this.readsInPlace() ? [place] : []), copy);
         (said.firstChild as HTMLElement).textContent = words;
         const notice = new Notice(said, 20000);
         copy.addEventListener('click', () => {
@@ -2461,7 +2461,7 @@ export default class AnnotatorPlugin extends Plugin {
         this.fullscreenExit?.remove();
         this.fullscreenExit = null;
         if (!on) return;
-        const exit = doc.createElement('button');
+        const exit = doc.win.createEl('button');
         exit.type = 'button';
         exit.className = 'annotator-fullscreen-exit';
         exit.setAttribute('aria-label', 'Leave full screen');
@@ -4432,8 +4432,8 @@ export default class AnnotatorPlugin extends Plugin {
             return 0;
         }
         const doc = this.app.workspace.containerEl.ownerDocument,
-            message = doc.createDocumentFragment(),
-            undo = doc.createElement('button');
+            message = doc.win.createFragment(),
+            undo = doc.win.createEl('button');
         undo.textContent = 'Undo';
         undo.className = 'annotator-notice-undo';
         message.append(
@@ -5225,8 +5225,8 @@ export default class AnnotatorPlugin extends Plugin {
         heading: string | null = null
     ) {
         const doc = this.app.workspace.containerEl.ownerDocument,
-            message = doc.createDocumentFragment();
-        const undo = doc.createElement('button');
+            message = doc.win.createFragment();
+        const undo = doc.win.createEl('button');
         undo.textContent = 'Undo';
         undo.className = 'annotator-notice-undo';
         message.append(picture ? 'Area note and its picture deleted.' : 'Annotation deleted.', undo);
@@ -5367,7 +5367,7 @@ export default class AnnotatorPlugin extends Plugin {
         });
         if (!image || image.isEmpty()) return null;
         const bitmap = await view.createImageBitmap(new Blob([image.toPNG() as BlobPart], { type: 'image/png' }));
-        const canvas = doc.createElement('canvas');
+        const canvas = doc.win.createEl('canvas');
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
@@ -5616,7 +5616,7 @@ export default class AnnotatorPlugin extends Plugin {
             this.fail('Open the destination source first.');
             return;
         }
-        const input = this.viewDocument(file)?.createElement('input');
+        const input = this.viewDocument(file)?.win.createEl('input');
         if (!input) {
             this.fail('Open the destination source first.');
             return;
@@ -6629,8 +6629,8 @@ export default class AnnotatorPlugin extends Plugin {
             await this.loadNote(key);
             const count = made.length,
                 doc = this.app.workspace.containerEl.ownerDocument,
-                message = doc.createDocumentFragment(),
-                undo = doc.createElement('button'),
+                message = doc.win.createFragment(),
+                undo = doc.win.createEl('button'),
                 ids = made;
             undo.textContent = 'Undo';
             undo.className = 'annotator-notice-undo';
@@ -7828,8 +7828,8 @@ export default class AnnotatorPlugin extends Plugin {
         }
         this.hintedTargetKeys.add(note.path);
         const doc = this.app.workspace.containerEl.ownerDocument,
-            message = doc.createDocumentFragment(),
-            rename = doc.createElement('button');
+            message = doc.win.createFragment(),
+            rename = doc.win.createEl('button');
         rename.textContent = 'Rename the property';
         rename.className = 'annotator-notice-action';
         message.append(
@@ -9266,11 +9266,11 @@ export default class AnnotatorPlugin extends Plugin {
     /** Says that an action needs the source in the vault, with the way to put a copy there. */
     private needsCopy(key: string, why: string) {
         const page = this.app.workspace.containerEl.ownerDocument,
-            said = page.createDocumentFragment(),
-            press = page.createElement('button');
+            said = page.win.createFragment(),
+            press = page.win.createEl('button');
         press.className = 'mod-cta annotator-annotate-copy';
         press.textContent = 'Annotate a copy in the vault';
-        said.append(page.createElement('div'), press);
+        said.append(page.win.createDiv(), press);
         (said.firstChild as HTMLElement).textContent = why;
         const notice = new Notice(said, ACTION_NOTICE_MS);
         press.addEventListener('click', () => {

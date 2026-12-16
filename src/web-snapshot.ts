@@ -17,7 +17,7 @@ export async function makeSnapshot(
     if (html.length > 4 * 1024 * 1024) throw new Error('Article exceeds the 4 MiB snapshot limit.');
     const url = httpUrl(rawUrl),
         parsed = inertHtml(html, doc),
-        rendered = doc.createElement('div');
+        rendered = doc.win.createDiv();
     const projection = projectHtml(parsed.body, rendered, {
         selectRoot: parsed.querySelector('article') || parsed.querySelector('main') || parsed.body
     });

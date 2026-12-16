@@ -662,12 +662,12 @@ export class VideoView extends FileView {
             view = doc.defaultView!;
         let bar = this.transcriptBar;
         if (!bar) {
-            bar = doc.createElement('div');
+            bar = doc.win.createDiv();
             bar.className = 'annotator-selection-actions annotator-transcript-actions';
             bar.setAttribute('role', 'toolbar');
             bar.setAttribute('aria-label', 'Transcript selection');
             const button = (label: string, hint: string, icon: string, act: () => void) => {
-                const each = doc.createElement('button');
+                const each = doc.win.createEl('button');
                 each.type = 'button';
                 each.className = 'annotator-selection-note';
                 each.setAttribute('aria-label', `${label} (${hint})`);
@@ -778,7 +778,7 @@ export class VideoView extends FileView {
             for (const mark of wanted) {
                 if (mark.start < at) continue;
                 if (mark.start > at) span.appendChild(doc.createTextNode(text.slice(at, mark.start)));
-                const shown = doc.createElement('mark');
+                const shown = doc.win.createEl('mark');
                 shown.className = 'annotator-transcript-mark';
                 shown.dataset.videoId = mark.id;
                 shown.textContent = text.slice(mark.start, mark.end);
