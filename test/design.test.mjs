@@ -1386,10 +1386,13 @@ test('the sidebar says in classes what its style depends on: a reply under the p
     } finally { h.dispose(); }
 });
 
-test('the stylesheet asks for !important only where a book\'s own inline styles would win, and names no element by the id that gives a rule weight', async () => {
+test('the stylesheet asks for no !important, holds back the book\'s styles on the very elements its own rules choose, and names no element by the id that gives a rule weight', async () => {
     const { readFile, readdir } = await import('node:fs/promises'), css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
-    const asks = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(rule => rule[2].includes('!important')).map(rule => rule[1]);
-    for (const selector of asks) assert.match(selector, /annotator-publication-content|annotator-figure-choice|annotator-epub-chapter/, selector);
+    assert.doesNotMatch(css, /!\s*important/i);
+    // The elements a type rule chooses are those whose own value the reader leaves off: the two lists are the same.
+    const reader = await readFile(new URL('../src/epub.ts', import.meta.url), 'utf8'), rule = property => [...css.matchAll(/^\.annotator-epub-reader\[data-book-[^{]*\.annotator-publication-content :(?:not|is)\(([^{]*)\) \{ ([\w-]+):/gm)].filter(found => found[2] === property).map(found => found[1]);
+    const held = property => new RegExp(`property === '${property}'\\)[^;]*?matches\\('([^']+)'\\)`).exec(reader)?.[1];
+    for (const [property, count] of [['font-family', 3], ['line-height', 1], ['text-align', 1]]) assert.deepEqual(rule(property), Array(count).fill(held(property)), property);
     for (const name of await readdir(new URL('../src/', import.meta.url))) assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), 'utf8').catch(() => ''), /\bid: 'annotator'|\.id = 'annotator'/, name);
 });
 

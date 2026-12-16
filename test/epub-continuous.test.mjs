@@ -5,14 +5,14 @@ import JSZip from 'jszip';
 import {EpubView,STYLING_NOT_SHOWN} from './.generated/epub-lifecycle.mjs';
 import {create,readAll} from './.generated/codec.mjs';
 import * as published from './.generated/published-html-anchor.mjs';
-async function host(chapter=0,progression='ltr',{hiddenInitially=false,offset=0,fixed=false,flex=false,grid=false,publisher=false,readingMode='scroll'}={}){
+async function host(chapter=0,progression='ltr',{hiddenInitially=false,offset=0,fixed=false,flex=false,grid=false,publisher=false,readingMode='scroll',styled=''}={}){
  let hidden=hiddenInitially,dimensions={width:100,height:100};
  const dom=new JSDOM('<body></body>',{pretendToBeVisual:true}),w=dom.window,old={};for(const key of ['document','window','Node','NodeFilter','Range','XPathResult','CSS']){old[key]=globalThis[key];globalThis[key]=key==='window'?w:key==='document'?w.document:key==='CSS'?{escape:s=>s}:w[key];}
  const backgroundUrls=[],revokedBackgrounds=[];w.URL.createObjectURL=()=>{const url=`blob:epub-background-${backgroundUrls.length}`;backgroundUrls.push(url);return url;};w.URL.revokeObjectURL=url=>revokedBackgrounds.push(url);
  const proto=w.HTMLElement.prototype;Object.defineProperties(proto,{clientWidth:{configurable:true,get(){return this.classList.contains('annotator-book-viewport')?(hidden?0:dimensions.width):0;}},clientHeight:{configurable:true,get(){return this.classList.contains('annotator-book-viewport')?(hidden?0:dimensions.height):0;}}});proto.empty=function(){this.replaceChildren();};proto.addClass=function(...names){this.classList.add(...names);};proto.setText=function(text){this.textContent=text;};proto.scrollIntoView=function(){};
  proto.createEl=function(tag,options={}){const el=w.document.createElement(tag);if(options.text)el.textContent=options.text;if(options.cls)el.className=options.cls;for(const[k,v]of Object.entries(options.attr||{}))el.setAttribute(k,v);for(const key of ['type','placeholder','value'])if(options[key])el[key]=options[key];this.append(el);return el;};proto.createDiv=function(options){return this.createEl('div',options);};proto.createSpan=function(options){return this.createEl('span',options);}; Object.getPrototypeOf(proto).setCssStyles = function (styles) { Object.assign(this.style, styles); };let resizeCallback;w.ResizeObserver=class{constructor(callback){this.callback=callback;}observe(target){if(target.classList.contains('annotator-book-viewport'))resizeCallback=this.callback;}disconnect(){}};
  const zip=new JSZip();zip.file('META-INF/container.xml','<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>');zip.file('book.opf',`<package><metadata><title>Continuous fixture</title></metadata><manifest>${Array.from({length:6},(_,i)=>`<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine page-progression-direction="${progression}">${Array.from({length:5},(_,i)=>`<itemref idref="c${i}"/>`).join('')}</spine></package>`);if(publisher){zip.file('vertical.css','html{-epub-writing-mode:vertical-rl}');zip.file('horizontal.css','html{writing-mode:horizontal-tb}');}for(let i=0;i<6;i++)zip.file(`c${i}.xhtml`,`<html>${publisher?'<head><link rel="stylesheet" title="Vertical" href="vertical.css"><link rel="alternate stylesheet" title="Horizontal" href="horizontal.css"></head>':''}<body><p id="passage">Chapter ${i} has a unique passage.</p></body></html>`);
- const bytes=grid ? (await (await import('./support/grid-layout-fixture.mjs')).gridLayoutBook()).buffer : flex ? (await (await import('./support/flex-layout-fixture.mjs')).flexLayoutBook()).buffer : fixed ? (await (await import('./support/fixed-layout-fixture.mjs')).fixedLayoutBook(typeof fixed === 'object' ? fixed : {})).buffer : await zip.generateAsync({type:'arraybuffer'}),file={path:'continuous.epub',stat:{mtime:1,size:bytes.byteLength}},preferences={readingMode,fontSize:100,theme:'system'},saved=[];
+ if(styled)zip.file('c0.xhtml',styled);const bytes=grid ? (await (await import('./support/grid-layout-fixture.mjs')).gridLayoutBook()).buffer : flex ? (await (await import('./support/flex-layout-fixture.mjs')).flexLayoutBook()).buffer : fixed ? (await (await import('./support/fixed-layout-fixture.mjs')).fixedLayoutBook(typeof fixed === 'object' ? fixed : {})).buffer : await zip.generateAsync({type:'arraybuffer'}),file={path:'continuous.epub',stat:{mtime:1,size:bytes.byteLength}},preferences={readingMode,fontSize:100,theme:'system'},saved=[];
  const callbacks={preferences:()=>preferences,progress:()=>({chapter,offset}),saveProgress:(path,position)=>saved.push({path,position}),setPreferences:async()=>{},capture(){},open(){},changed(){}};
  const content=w.document.createElement('div');w.document.body.append(content);const view=new EpubView({contentEl:content,app:{vault:{readBinary:async()=>bytes,getAbstractFileByPath:()=>file}}},callbacks);view.file=file;
  let viewport;const rect=(top,height=250)=>({left:0,right:100,top,bottom:top+height,width:100,height});
@@ -492,6 +492,31 @@ test('a book is read in the type the reader chose: marked on the reader for the 
   assert.equal(asked[0].bookFont,'sans');assert.equal(asked[1].lineSpacing,0);h.view.callbacks.setPreferences=set;
   // Back to the book's own spacing: the mark and the variable go.
   h.preferences.lineSpacing=0;h.view.applyPreferences();assert.equal(data.bookLeading,undefined);assert.equal(h.view.contentEl.style.getPropertyValue('--annotator-book-leading'),'');
+ }finally{h.dispose();}
+});
+test('what the reader chooses is left off the book\'s own elements while it is chosen, so the stylesheet decides, and is put back as the book has it after; what the book marks !important stays',async()=>{
+ const styled=`<html xmlns="http://www.w3.org/1999/xhtml"><head><style>body{background-color:#fffbe8;padding:3em} p{font:italic 1.2em/1.3 Georgia,serif;text-align:left} .firm{font-family:Didot!important;line-height:1.1!important;text-align:right!important} img{outline:5px solid red;outline-offset:9px}</style></head><body><p id="a" style="color:navy;text-align:center">One <code style="font-family:Monaco">two</code></p><p class="firm">Three</p><h2 style="font-family:Didot;line-height:2;text-align:center">Four</h2><img src="p.png" alt="Plate"/></body></html>`;
+ const h=await host(0,'ltr',{styled});try{
+  const root=h.root(0),[p,firm]=root.querySelectorAll('p'),code=root.querySelector('code'),h2=root.querySelector('h2'),img=root.querySelector('img'),set=next=>{Object.assign(h.preferences,next);h.view.applyPreferences();};
+  const own=()=>[p,firm,code,h2,img].map(element=>element.style.cssText),before=own();
+  assert.match(p.style.fontFamily,/Georgia/);assert.equal(p.style.lineHeight,'1.3');assert.equal(p.style.textAlign,'center');
+  set({bookFont:'serif'});assert.equal(p.style.fontFamily,'');assert.equal(h2.style.fontFamily,'');assert.equal(p.style.lineHeight,'1.3');assert.equal(p.style.fontStyle,'italic');assert.equal(p.style.color,'navy');
+  assert.equal(code.style.fontFamily,'Monaco','code keeps the face the book gives it');assert.equal(firm.style.fontFamily,'Didot');
+  set({lineSpacing:180,justify:true});assert.equal(p.style.lineHeight,'');assert.equal(p.style.textAlign,'');assert.equal(h2.style.lineHeight,'2','a heading keeps its line height');assert.equal(h2.style.textAlign,'center');assert.equal(firm.style.lineHeight,'1.1');assert.equal(firm.style.textAlign,'right');
+  set({bookFont:'publisher'});assert.match(p.style.fontFamily,/Georgia/);assert.equal(p.style.lineHeight,'');
+  set({lineSpacing:0,justify:false});assert.deepEqual(own(),before,'every declaration of the book is back');
+  // A chapter with paper of its own: the reader gives the room around its text, not the book.
+  assert.ok(root.classList.contains('has-own-paper'));assert.equal(root.style.paddingTop,'');assert.equal(root.style.backgroundColor,'rgb(255, 251, 232)');
+  // Pictures offered for choosing wear the reader's outline, and get the book's back after.
+  h.view.startFigure();if(img.classList.contains('annotator-figure-choice')){assert.equal(img.style.outlineWidth,'');assert.equal(img.style.outlineOffset,'');}else assert.fail('the picture is offered');
+  h.view.leaveFigure();assert.deepEqual(own(),before);
+  // Choices made before a chapter is mounted hold for it too.
+  set({bookFont:'sans',justify:true});await h.view.showChapter(0);const again=h.root(0).querySelector('p');assert.equal(again.style.fontFamily,'');assert.equal(again.style.textAlign,'');
+ }finally{h.dispose();}
+});
+test('fixed pages keep every style of the publisher whatever the reader chose',async()=>{
+ const h=await host(0,'ltr',{fixed:true});try{const own=()=>[...h.view.contentEl.querySelectorAll('.annotator-fixed-page-content, .annotator-fixed-page-content *')].map(element=>element.style.cssText),before=own();assert.ok(before.some(Boolean));
+  Object.assign(h.preferences,{bookFont:'serif',lineSpacing:180,justify:true});h.view.applyPreferences();assert.deepEqual(own(),before);
  }finally{h.dispose();}
 });
 test('a book\'s contents: nested as the publisher laid them out, the place being read marked, annotations counted once a chapter, and every entry a way there',async()=>{

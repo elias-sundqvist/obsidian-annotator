@@ -1575,18 +1575,18 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
     --annotator-book-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
     --annotator-book-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-/* Code, mathematics and drawings keep their own faces. Fixed pages keep the publisher's layout whole. */
-.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-serif) !important; }
-.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-sans) !important; }
-.annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--font-text) !important; }
-.annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"]) .annotator-publication-content :is(p, li, blockquote, dd, dt, td, th, div) { line-height: var(--annotator-book-leading) !important; }
+/* Code, mathematics and drawings keep their own faces. Fixed pages keep the publisher's layout whole. The reader leaves the book's own value off the elements these rules choose (readerDecides() in epub.ts): a selector changed here is changed there. */
+.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content,
+.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-serif); }
+.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content,
+.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-sans); }
+.annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content,
+.annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--font-text); }
+.annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content,
+.annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :is(p, li, blockquote, dd, dt, td, th, div) { line-height: var(--annotator-book-leading); }
 .annotator-epub-reader[data-book-measure="narrow"]:not([data-reading-mode="pagination"], [data-page-layout="fixed"]) .annotator-publication-content { max-width: 36em; }
 .annotator-epub-reader[data-book-measure="wide"]:not([data-reading-mode="pagination"], [data-page-layout="fixed"]) .annotator-publication-content { max-width: 64em; }
-.annotator-epub-reader[data-book-justify="true"]:not([data-page-layout="fixed"]) .annotator-publication-content :is(p, li, dd) { text-align: justify !important; hyphens: auto; -webkit-hyphens: auto; }
+.annotator-epub-reader[data-book-justify="true"]:not([data-page-layout="fixed"], #annotator) .annotator-publication-content :is(p, li, dd) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 .annotator-book-type select { max-width: 11em; }
 .annotator-book-justify input { margin: 0; }
 
@@ -1652,10 +1652,10 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-native-marks .annotator-native-mark.annotator-figure-mark.is-hover,
 .annotator-native-marks .annotator-native-mark.annotator-figure-mark.is-active { background: rgba(var(--annotator-ink), .12); border-color: color-mix(in srgb, rgb(var(--annotator-ink)) 60%, var(--annotator-mark-shade, #000)); box-shadow: 0 0 0 1px var(--background-primary), 0 0 0 4px rgba(var(--annotator-ink), .28); }
 /* Choosing a picture: every picture on screen offers itself; the one under the pointer or the keyboard says so. */
-/* The book's own styles may say what outlines its pictures have; while choosing, the offer is the reader's and must show. */
-.annotator-figure-mode .annotator-figure-choice { outline: 2px dashed currentColor !important; outline-offset: 3px !important; cursor: copy !important; transition: outline-offset var(--annotator-duration, 120ms) var(--annotator-ease, ease); }
+/* The book's own styles may say what outlines its pictures have; while choosing, they are held back (readerDecides() in epub.ts) and the offer shows. */
+.annotator-figure-mode .annotator-figure-choice:not(#annotator) { outline: 2px dashed currentColor; outline-offset: 3px; cursor: copy; transition: outline-offset var(--annotator-duration, 120ms) var(--annotator-ease, ease); }
 /* The offer is drawn in the page's own text colour, which every page colour sets against its paper; the accent is not always that far from it. */
-.annotator-figure-mode .annotator-figure-choice:hover, .annotator-figure-mode .annotator-figure-choice:focus-visible { outline: 3px solid currentColor !important; outline-offset: 5px !important; box-shadow: 0 0 0 9px color-mix(in srgb, var(--interactive-accent) 35%, transparent); }
+.annotator-figure-mode .annotator-figure-choice:not(#annotator):hover, .annotator-figure-mode .annotator-figure-choice:not(#annotator):focus-visible { outline: 3px solid currentColor; outline-offset: 5px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--interactive-accent) 35%, transparent); }
 .annotator-figure-mode .annotator-native-marks { pointer-events: none; }
 .annotator-figure-mode .annotator-native-marks .annotator-native-mark { pointer-events: none; }
 /* A picture a live page offered, shown in Obsidian's own window before it is kept. */
@@ -1717,7 +1717,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-epub-reader[data-annotator-page="light"] .annotator-figure-marks { --annotator-mark-shade: #000; }
 .annotator-epub-reader[data-annotator-page="dark"] .annotator-figure-marks { --annotator-mark-shade: #fff; }
 /* A chapter with paper of its own: room between the words and the paper's edge, on every page it runs over. */
-.annotator-epub-reader:not([data-page-layout="fixed"]) .annotator-epub-chapter.has-own-paper { padding-inline: clamp(14px, 4%, 40px) !important; padding-block: 10px !important; box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: var(--radius-s); }
+.annotator-epub-reader:not([data-page-layout="fixed"], #annotator) .annotator-epub-chapter.has-own-paper { padding-inline: clamp(14px, 4%, 40px); padding-block: 10px; box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: var(--radius-s); }
 /* Pages are turned, not scrolled sideways: the bar that says otherwise is put away. */
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-book-viewport { scrollbar-width: none; }
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-book-viewport::-webkit-scrollbar { display: none; }

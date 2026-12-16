@@ -12,6 +12,8 @@ export default {
     plugins: obsidianmd.plugins,
     rules: {
         ...obsidianmd.rules,
+        // The review warns of this one; here it is an error, so that a clean lint is a clean review.
+        'declaration-no-important': true,
         // The review does not report this one either. The stylesheet is ordered by component, not by specificity, and
         // the rule's guess at a mistake fires on most rules that style the same element in two components.
         'no-descending-specificity': null

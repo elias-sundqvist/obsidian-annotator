@@ -898,6 +898,26 @@ export class EpubView extends FileView {
                 Number.isSafeInteger(state.offset) && Number(state.offset) >= 0 ? Number(state.offset) : 0
             );
     }
+    /**
+     * Whether the reader's own choice stands in for what the book says of this element, so the book's declaration is
+     * left off it. The selectors are those of the rules in styles.css that then decide: typeface, line spacing and
+     * justification, the padding of a chapter with paper of its own, and the outline of a picture offered for choosing.
+     */
+    private readerDecides(target: HTMLElement, property: string): boolean {
+        if (property.startsWith('outline')) return target.classList.contains('annotator-figure-choice');
+        const { pageLayout, bookFont, bookLeading, bookJustify } = this.contentEl.dataset;
+        if (pageLayout === 'fixed') return false;
+        if (property === 'font-family')
+            return (
+                !!bookFont &&
+                bookFont !== 'publisher' &&
+                !target.matches('code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *')
+            );
+        if (property === 'line-height')
+            return !!bookLeading && target.matches('p, li, blockquote, dd, dt, td, th, div');
+        if (property === 'text-align') return bookJustify === 'true' && target.matches('p, li, dd');
+        return property.startsWith('padding') && target.classList.contains('has-own-paper');
+    }
     private async mountChapter(index: number, epoch: number) {
         if (this.mounts.has(index) || !this.book || !this.resolver) return;
         const book = this.book,
@@ -983,7 +1003,8 @@ export class EpubView extends FileView {
                 : undefined,
             () => this.resizeLayout(true),
             !!fixed,
-            this.publisherStyle
+            this.publisherStyle,
+            (target, property) => this.readerDecides(target, property)
         );
         if (this.stopped || epoch !== this.epoch || this.mounts.get(index)?.root !== root) {
             styles.dispose();
@@ -1020,7 +1041,10 @@ export class EpubView extends FileView {
         let paper: number[] | null = null;
         for (const [index, mount] of this.mounts) {
             const own = mount.fixed ? null : solid(mount.root);
-            mount.root.classList.toggle('has-own-paper', !!own);
+            if (mount.root.classList.contains('has-own-paper') !== !!own) {
+                mount.root.classList.toggle('has-own-paper', !!own);
+                mount.styles?.rehold();
+            }
             if (own && (index === this.chapter || !paper)) paper = own;
         }
         for (
@@ -1494,7 +1518,7 @@ export class EpubView extends FileView {
         this.contentEl.dataset.readingMode = prefs.readingMode;
         this.contentEl.dataset.readerTheme = prefs.theme;
         this.body.style.fontSize = `${prefs.fontSize}%`;
-        // Type choices are marked on the reader and carried out by the stylesheet, over the publisher's own styles; fixed pages keep the publisher's layout.
+        // Type choices are marked on the reader and carried out by the stylesheet, where the publisher's own styles are held back (see readerDecides()); fixed pages keep the publisher's layout.
         const typeface = prefs.bookFont || 'publisher',
             leading = prefs.lineSpacing || 0,
             measure = prefs.measure || 'normal';
@@ -1514,7 +1538,10 @@ export class EpubView extends FileView {
             this.measure.value = measure;
             this.justify.checked = prefs.justify === true;
         }
-        for (const mount of this.mounts.values()) mount.styles?.refresh();
+        for (const mount of this.mounts.values()) {
+            mount.styles?.refresh();
+            mount.styles?.rehold();
+        }
         this.updateStatus();
         this.body.style.filter =
             prefs.theme === 'dark'
@@ -1662,7 +1689,11 @@ export class EpubView extends FileView {
         this.body.style.margin = vertical ? '0 16px' : '';
         const paginated = this.callbacks.preferences().readingMode === 'pagination';
         const fixedCurrent = !!this.mounts.get(this.chapter)?.fixed;
-        this.contentEl.dataset.pageLayout = fixedCurrent ? 'fixed' : 'reflowable';
+        const pageLayout = fixedCurrent ? 'fixed' : 'reflowable';
+        if (this.contentEl.dataset.pageLayout !== pageLayout) {
+            this.contentEl.dataset.pageLayout = pageLayout;
+            for (const mount of this.mounts.values()) mount.styles?.rehold();
+        }
         this.font.disabled = fixedCurrent;
         for (const control of this.typeControls) control.disabled = fixedCurrent;
         // In pages the column is as wide as the page.
@@ -2221,6 +2252,7 @@ export class EpubView extends FileView {
                     );
                     marked.add(shown);
                 }
+            for (const mount of this.mounts.values()) mount.styles?.rehold();
             words.textContent = now.length
                 ? 'Choose a picture to keep with a note.'
                 : 'No pictures here. Go to one, or leave with Escape.';
@@ -2290,6 +2322,7 @@ export class EpubView extends FileView {
                 element.removeAttribute('aria-label');
             }
             marked.clear();
+            for (const mount of this.mounts.values()) mount.styles?.rehold();
             hint.remove();
             this.contentEl.classList.remove('annotator-figure-mode');
             this.figureAction?.classList.remove('is-active');

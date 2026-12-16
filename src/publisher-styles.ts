@@ -128,6 +128,8 @@ export interface PublisherStyles {
     omitted: number;
     reorders: boolean;
     refresh(): boolean;
+    /** Ask again which of the book's declarations the reader's own choices stand in for, and write what changed. */
+    rehold(): void;
     dispose(): void;
 }
 export async function applyPublisherStyles(
@@ -138,7 +140,8 @@ export async function applyPublisherStyles(
     environment?: () => PublisherEnvironment,
     conditionChanged?: () => void,
     fixedPage = false,
-    selectedStyle: string | null = null
+    selectedStyle: string | null = null,
+    held: (target: HTMLElement, property: string) => boolean = () => false
 ): Promise<PublisherStyles> {
     // The grammar the styles are checked against is loaded on first use (see css-grammar.ts).
     await loadCssGrammar();
@@ -188,6 +191,7 @@ export async function applyPublisherStyles(
             );
         },
         refresh: () => false,
+        rehold() {},
         dispose() {
             disposed = true;
             for (const remove of listeners) remove();
@@ -710,6 +714,45 @@ export async function applyPublisherStyles(
     };
     collecting = false;
     const applied = new Map<HTMLElement, Set<string>>();
+    // What the reader's own choice of type stands in for is not written to the element, so the stylesheet decides it;
+    // the book's value stays in `chosen` for when the choice is undone. A declaration the book marks !important is
+    // written all the same, as it always was.
+    const withheld = (target: HTMLElement, values: Map<string, Chosen>) =>
+        [...values].filter(([property, { weight }]) => weight[0] <= 0 && held(target, property)).map(([name]) => name);
+    const heldNow = new Map<Element, string>();
+    const write = (element: Element) => {
+        const values = chosen.get(element)!,
+            target = targets.get(element)!,
+            kept = withheld(target, values),
+            names = new Set<string>();
+        heldNow.set(element, kept.join());
+        // Logical/physical edges can alias: emit weak/early winners first and
+        // let the browser resolve direction and writing-mode dependent edges.
+        for (const [property, { value, weight }] of [...values].sort(
+            (a, b) => compare(a[1].weight, b[1].weight) || a[1].order - b[1].order
+        )) {
+            if (kept.includes(property)) continue;
+            target.style.setProperty(property, value, weight[0] > 0 ? 'important' : '');
+            if (
+                (property === 'display' && /(?:^|[ -])grid$/i.test(value)) ||
+                (property === 'order' && Number(value) !== 0) ||
+                (property === 'flex-direction' && value.toLowerCase().endsWith('reverse')) ||
+                (property === 'flex-wrap' && value.toLowerCase() === 'wrap-reverse')
+            )
+                reorders = true;
+            names.add(property);
+        }
+        applied.set(target, names);
+    };
+    result.rehold = () => {
+        if (disposed || !current()) return;
+        for (const [element, values] of chosen) {
+            const target = targets.get(element)!;
+            if (withheld(target, values).join() === (heldNow.get(element) || '')) continue;
+            for (const property of applied.get(target) || []) target.style.removeProperty(property);
+            write(element);
+        }
+    };
     const activeFamilies = new Map<string, string>();
     let currentEnvironment = env(),
         lastSignature: string | null = null;
@@ -881,24 +924,7 @@ export async function applyPublisherStyles(
         const before = [...targets.values()].map(element => element.style.cssText).join('\n');
         for (const [element, names] of applied) for (const property of names) element.style.removeProperty(property);
         applied.clear();
-        // Logical/physical edges can alias: emit weak/early winners first and
-        // let the browser resolve direction and writing-mode dependent edges.
-        for (const [element, values] of chosen)
-            for (const [property, { value, weight }] of [...values].sort(
-                (a, b) => compare(a[1].weight, b[1].weight) || a[1].order - b[1].order
-            )) {
-                const target = targets.get(element)!;
-                target.style.setProperty(property, value, weight[0] > 0 ? 'important' : '');
-                if (
-                    (property === 'display' && /(?:^|[ -])grid$/i.test(value)) ||
-                    (property === 'order' && Number(value) !== 0) ||
-                    (property === 'flex-direction' && value.toLowerCase().endsWith('reverse')) ||
-                    (property === 'flex-wrap' && value.toLowerCase() === 'wrap-reverse')
-                )
-                    reorders = true;
-                if (!applied.has(target)) applied.set(target, new Set());
-                applied.get(target)!.add(property);
-            }
+        for (const element of chosen.keys()) write(element);
         return fontChanged || before !== [...targets.values()].map(element => element.style.cssText).join('\n');
     };
     refreshBackgrounds = () => {
