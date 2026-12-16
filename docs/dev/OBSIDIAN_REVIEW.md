@@ -98,11 +98,15 @@ visible difference.
 tsc, `npm run lint`, format:check, build, build:release, the reader suite,
 `BEND_VERDICT=1 npm run proofs`, and the clean Node 22 clone build without Bend.
 Desktop test Obsidian: PDF, EPUB, web page, video and a plain note (open,
-highlight, save), the settings tab and a PDF in a window of its own. Android emulator: the same (a web page as a reading copy).
+highlight, save), the settings
+tab and a PDF in a window of its own. Android emulator: the same but the window
+(a web page as a reading copy).
 
-Seen on Android, and on master too, so not from this work: on the first open
-of a PDF after a cold boot, a highlight is sometimes refused ("Quote could not
-be located"). The page's text layer briefly holds part of an earlier render
+Seen on Android, and on master too, so not from this work: after a PDF is
+opened, a highlight is sometimes refused ("Quote could not be located"), most
+often soon after Obsidian or the phone has started. In 24 openings each, the
+page's text layer was doubled twice with this build and once with the one
+before the second round. The layer then holds part of an earlier render
 ahead of the current one, so the selection's offset in the layer is wrong and
 the anchor fails verification. Nothing wrong is saved. A fix belongs in
 `capture()` (take the offset from the page's text, not the layer's) and is a
