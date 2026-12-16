@@ -1674,7 +1674,9 @@ export class EpubView extends FileView {
                 "Fixed pages keep the publisher's text sizes; the page scales to fit."
             );
         else this.font.removeAttribute('aria-description');
-        this.body.style.columnCount = fixedCurrent && paginated ? 'auto' : '';
+        // In pages the text is one column as tall as the page, which runs on beside itself.
+        this.body.style.columnCount = paginated ? (fixedCurrent ? 'auto' : '1') : '';
+        this.body.style.columnFill = paginated ? 'auto' : '';
         this.body.style.maxWidth = vertical || [...this.mounts.values()].some(mount => mount.fixed) ? 'none' : '';
         const spread = fixedCurrent && paginated ? this.spreadFor(this.chapter) : undefined;
         this.body.style.display = spread ? 'flex' : '';
@@ -1702,6 +1704,7 @@ export class EpubView extends FileView {
                     fit = fixedPageFit(page, { width: this.viewport.clientWidth, height: this.viewport.clientHeight });
                 const scale = spread ? spreadScale || 0 : fit?.scale || 0;
                 mount.root.style.height = `${page.height * scale}px`;
+                mount.root.style.breakInside = paginated ? 'avoid' : '';
                 mount.root.style.width = spread ? `${page.width * scale}px` : '100%';
                 mount.root.style.order = spread ? (spread.right === index ? '1' : '0') : '';
                 mount.root.style.marginLeft =
@@ -1731,7 +1734,7 @@ export class EpubView extends FileView {
             ? `${Math.max(1, this.viewport.clientWidth - (vertical ? 32 : margins))}px`
             : '';
         // (A spread of fixed pages has set its own gap above.)
-        if (!spread) this.body.style.columnGap = margins ? `${24 + margins}px` : '';
+        if (!spread) this.body.style.columnGap = paginated ? `${24 + margins}px` : '';
         this.body.style.height =
             vertical || paginated
                 ? `${Math.max(1, this.viewport.clientHeight - (vertical || fixedCurrent ? 0 : 32))}px`

@@ -1084,7 +1084,7 @@ test('an embedded PDF is annotated where it is: a selection gets the tab\'s bar,
   }finally{Menu.prototype.showAtMouseEvent=atMouse;}
   // A Canvas card not yet selected lets every press on its marks through to Canvas.
   const css=nodeRequire('fs').readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-  assert.match(css,/\.canvas-node:not\(\.is-focused\) \.annotator-native-marks \*::before[^{]*\{ pointer-events: none !important; \}/);
+  assert.match(css,/\.canvas-node:not\(\.is-focused\) \.annotator-native-marks \*:not\(#annotator\)::before[^{]*\{ pointer-events: none; \}/);
  }finally{h.dispose();}
 });
 test('an embed of a PDF with no annotation note reads nothing until the pointer comes over it; a passage selected while its text is still being read gets the bar once it is read, and its first highlight makes the note a tab would; other embeds of it then show it',async()=>{

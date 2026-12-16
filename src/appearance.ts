@@ -121,8 +121,11 @@ export function openPageAppearance(
         const rect = anchor.getBoundingClientRect(),
             width = card.offsetWidth,
             view = doc.documentElement.clientWidth;
-        card.style.top = `${Math.round(rect.bottom + 6)}px`;
-        card.style.left = `${Math.round(Math.max(8, Math.min(rect.right - width, view - width - 8)))}px`;
+        card.style.setProperty('--annotator-card-top', `${Math.round(rect.bottom + 6)}px`);
+        card.style.setProperty(
+            '--annotator-card-left',
+            `${Math.round(Math.max(8, Math.min(rect.right - width, view - width - 8)))}px`
+        );
     };
     place();
     let open = true;

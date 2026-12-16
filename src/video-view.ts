@@ -227,6 +227,7 @@ export class VideoView extends FileView {
         );
         this.contentEl.empty();
         this.contentEl.addClass('annotator-video-view');
+        this.contentEl.classList.remove('is-audio');
         const toolbar = this.contentEl.createDiv({ cls: 'annotator-video-toolbar' });
         toolbar.createEl('h2', { text: this.getDisplayText() });
         // Each control keeps its words as its name; quiet ones show only their icon.

@@ -1363,6 +1363,36 @@ test('the sidebar can show only what has a note: a highlight with words beside i
     }
 });
 
+test('the sidebar says in classes what its style depends on: a reply under the pointer or the keyboard, a card with an area, a filter in use', async () => {
+    const h = await collection([quoted('asked', 'With an answer'), { id: 'reply', uri: 'urn:x-pdf:draft', text: 'An answer', tags: [], references: ['asked'], target: [{ source: 'urn:x-pdf:draft' }] }, quoted('blue', 'In another ink', { color: 'blue' }),
+        { id: 'area1', uri: 'urn:x-pdf:draft', text: 'x', tags: [], target: [{ source: 'urn:x-pdf:draft', selector: [{ type: 'FragmentSelector', conformsTo: 'http://www.w3.org/TR/media-frags/', value: 'page=1&xywh=percent:10,10,20,20' }] }], nativePdf: { version: 1, page: 1 } }]);
+    try {
+        const { content } = h.sidebar(), card = id => content.querySelector(`.annotator-native-card[data-annotation-id="${id}"]`), list = () => content.querySelector('.annotator-card-list'), w = h.dom.window;
+        assert.ok(card('asked').contains(card('reply')));
+        const told = name => [...content.querySelectorAll(`.${name}`)].map(each => each.dataset.annotationId);
+        const over = at => at.dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
+        over(card('asked')); assert.deepEqual(told('has-hovered-reply'), [], 'a card under the pointer is lit itself');
+        over(card('reply').firstElementChild); assert.deepEqual(told('has-hovered-reply'), ['asked']);
+        over(card('blue')); assert.deepEqual(told('has-hovered-reply'), []);
+        over(card('reply')); list().dispatchEvent(new w.MouseEvent('mouseleave')); assert.deepEqual(told('has-hovered-reply'), []);
+        const focus = (type, target, relatedTarget = null) => target.dispatchEvent(new w.FocusEvent(type, { bubbles: true, relatedTarget }));
+        focus('focusin', card('reply').querySelector('button')); assert.deepEqual(told('has-focused-reply'), ['asked']);
+        focus('focusout', card('reply').querySelector('button'), card('asked').querySelector(':scope > .annotator-card-foot button')); assert.deepEqual(told('has-focused-reply'), []);
+        focus('focusin', card('reply').querySelector('button')); focus('focusout', card('reply').querySelector('button')); assert.deepEqual(told('has-focused-reply'), []);
+        assert.deepEqual(told('has-area'), ['area1']);
+        const filter = () => content.querySelector('.annotator-ink-filter').classList;
+        assert.ok(!filter().contains('is-by-ink')); content.querySelector('.annotator-ink-filter .annotator-ink-swatch').click(); assert.ok(filter().contains('is-by-ink'));
+        content.querySelector('.annotator-ink-filter .annotator-ink-swatch.is-current').click(); assert.ok(!filter().contains('is-by-ink'));
+    } finally { h.dispose(); }
+});
+
+test('the stylesheet asks for !important only where a book\'s own inline styles would win, and names no element by the id that gives a rule weight', async () => {
+    const { readFile, readdir } = await import('node:fs/promises'), css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+    const asks = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(rule => rule[2].includes('!important')).map(rule => rule[1]);
+    for (const selector of asks) assert.match(selector, /annotator-publication-content|annotator-figure-choice|annotator-epub-chapter/, selector);
+    for (const name of await readdir(new URL('../src/', import.meta.url))) assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), 'utf8').catch(() => ''), /\bid: 'annotator'|\.id = 'annotator'/, name);
+});
+
 test('a note that says where another device left off sends the reader there once; what this device wrote itself, or has been to, does not', async () => {
     const h = await collection([quoted('a', 'One')]);
     try {

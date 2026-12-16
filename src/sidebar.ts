@@ -734,8 +734,10 @@ export class AnnotationView extends ItemView {
         };
         // Colour legend and filter: only inks this source uses, each named on hover.
         if ((usedInks.length > 1 || canNarrow) && this.tab === 'annotations') {
+            const inks = usedInks.length > 1 ? usedInks : [],
+                byInk = inks.some(ink => this.inkFilter.has(ink));
             const filter = searchRow.createDiv({
-                cls: `annotator-ink-filter${this.notedOnly ? ' is-noted' : ''}`,
+                cls: `annotator-ink-filter${this.notedOnly ? ' is-noted' : ''}${byInk ? ' is-by-ink' : ''}`,
                 attr: { role: 'group', 'aria-label': 'Filter annotations' }
             });
             setIcon(filter.createSpan({ cls: 'annotator-ink-filter-icon', attr: { 'aria-hidden': 'true' } }), 'filter');
@@ -759,7 +761,7 @@ export class AnnotationView extends ItemView {
                     this.show();
                 };
             }
-            for (const ink of usedInks.length > 1 ? usedInks : []) {
+            for (const ink of inks) {
                 const on = this.inkFilter.has(ink),
                     label = inkLabel(ink, plugin.inkLabels);
                 const dot = filter.createEl('button', {
@@ -1201,6 +1203,7 @@ export class AnnotationView extends ItemView {
                 tabindex: '0'
             }
         });
+        followReplies(list);
         // A passage is found by its own words and by the reader's quote of it.
         const matches = this.query
             ? searchAnnotations(records, this.query, Date.now(), row => (file && plugin.ownQuote(file, row)) || '')
@@ -1446,6 +1449,7 @@ export class AnnotationView extends ItemView {
                     place = null;
                 }
                 if (place) {
+                    card.addClass('has-area');
                     const chip = card.createEl('button', {
                         cls: 'annotator-card-area annotator-card-place',
                         attr: { type: 'button', 'aria-label': `${place.label}: go there` }
@@ -1460,6 +1464,7 @@ export class AnnotationView extends ItemView {
                     };
                 }
             }
+            if (figure || region) card.addClass('has-area');
             if (figure) {
                 // A picture of a book: the chip goes to it, and what the book says about it is what it is found by.
                 const about = areaWords(annotation);
@@ -2160,6 +2165,27 @@ export class AnnotationView extends ItemView {
 }
 
 /** A click from the keyboard has no pointer position; anchor the menu to its control instead. */
+/**
+ * A reply lies inside the card it answers, so what is over the one is over both. The cards around the reply under the
+ * pointer, and around the one the keyboard is in, are told so: they are then not lit, nor show their actions, with it.
+ */
+function followReplies(list: HTMLElement) {
+    const follow = (name: string, at: EventTarget | null) => {
+        const around = new Set<Element>();
+        let card = (at as Element | null)?.closest?.('.annotator-native-card')?.parentElement ?? null;
+        while ((card = card?.closest<HTMLElement>('.annotator-native-card') ?? null)) {
+            around.add(card);
+            card = card.parentElement;
+        }
+        for (const each of Array.from(list.querySelectorAll(`.${name}`)))
+            if (!around.has(each)) each.classList.remove(name);
+        for (const each of around) each.classList.add(name);
+    };
+    list.addEventListener('mouseover', event => follow('has-hovered-reply', event.target));
+    list.addEventListener('mouseleave', () => follow('has-hovered-reply', null));
+    list.addEventListener('focusin', event => follow('has-focused-reply', event.target));
+    list.addEventListener('focusout', event => follow('has-focused-reply', event.relatedTarget));
+}
 function showMenu(menu: Menu, event: MouseEvent) {
     const anchor = event.currentTarget as HTMLElement | null,
         rect = event.detail === 0 && anchor?.getBoundingClientRect ? anchor.getBoundingClientRect() : null;

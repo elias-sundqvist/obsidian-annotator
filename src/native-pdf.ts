@@ -1994,6 +1994,9 @@ export class NativePdf {
         }
         const drawing = drawingOf(annotation);
         if (!drawing) {
+            // The frame is what is pressed: its four edges, so that what lies inside it can still be.
+            for (const side of ['top', 'bottom', 'left', 'right'])
+                mark.createSpan({ cls: `annotator-area-edge is-${side}`, attr: { 'aria-hidden': 'true' } });
             this.areaHandles(pageEl, mark, annotation, area);
             return;
         }

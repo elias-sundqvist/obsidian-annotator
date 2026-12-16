@@ -109,6 +109,7 @@ export class BrowserVideo implements VideoPlayback {
         const sound = !this.element.videoWidth;
         this.element.classList.toggle('is-audio', sound);
         this.element.parentElement?.classList.toggle('is-audio', sound);
+        this.element.closest('.annotator-video-view')?.classList.toggle('is-audio', sound);
         this.publish();
         this.status('Video ready.');
     };

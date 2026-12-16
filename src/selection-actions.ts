@@ -174,8 +174,15 @@ export class SelectionActions {
         menu.classList.toggle('is-tight', menu.scrollWidth > menu.clientWidth + 1);
         const above = !below && rect.top > menu.offsetHeight + 14;
         menu.dataset.placement = above ? 'above' : 'below';
-        menu.style.left = `${Math.max(8, Math.min(rect.left + rect.width / 2 - menu.offsetWidth / 2, this.doc.documentElement.clientWidth - menu.offsetWidth - 8))}px`;
-        menu.style.top = `${Math.max(8, above ? rect.top - menu.offsetHeight - 10 : rect.bottom + 10)}px`;
+        // Where the bar goes is told to its style, which on a touch screen puts it at the bottom instead.
+        menu.style.setProperty(
+            '--annotator-bar-left',
+            `${Math.max(8, Math.min(rect.left + rect.width / 2 - menu.offsetWidth / 2, this.doc.documentElement.clientWidth - menu.offsetWidth - 8))}px`
+        );
+        menu.style.setProperty(
+            '--annotator-bar-top',
+            `${Math.max(8, above ? rect.top - menu.offsetHeight - 10 : rect.bottom + 10)}px`
+        );
     }
     /** The bar as its style has it: the style control's icon and name, and what each swatch says it makes. */
     private showStyle() {

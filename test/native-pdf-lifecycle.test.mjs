@@ -157,6 +157,8 @@ test('a marked area is drawn as a box in page percentages, counts as on its page
   h.adapter.setAnnotations([annotation,region]);await h.flush();
   const box=h.root.querySelector('.annotator-native-areas .annotator-area-mark');assert.ok(box);assert.equal(box.dataset.annotationId,'r');
   assert.deepEqual([box.style.left,box.style.top,box.style.width,box.style.height],['30.6%','2.41%','39.85%','20.59%']);
+  // Its frame is pressed at its edges, so what lies inside can still be; the edges are nothing to a screen reader.
+  assert.deepEqual([...box.children].map(edge=>[edge.className,edge.getAttribute('aria-hidden')]),['top','bottom','left','right'].map(side=>[`annotator-area-edge is-${side}`,'true']));
   // The picture's embed is not read out as the note; what was written about it is.
   assert.equal(box.getAttribute('aria-label'),'Why this figure matters');assert.equal(box.hasAttribute('title'),false);assert.ok(box.classList.contains('has-note'));
   assert.equal(h.adapter.status('r'),'Page 1');assert.equal(h.adapter.section(region).label,'Page 1');assert.equal(h.root.querySelectorAll('.annotator-native-mark:not(.annotator-area-mark)').length,1);

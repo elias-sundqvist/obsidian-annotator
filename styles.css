@@ -179,6 +179,9 @@ settings:
 
 */
 
+/* A selector here that ends in :not(#annotator) names no element with that id, for there is none: it gives the rule the
+   weight of an id, where a theme's or Obsidian's own rule for every button or page would otherwise win. */
+
 /* ─────────────────────────────────────────────────────────────────────────
    Annotator · native readers
 
@@ -291,7 +294,7 @@ body {
    The button still lies over the words (they are what is pressed); ::after draws the line, at the heights the PDF
    export draws it. A line whose passage has a note has a light wash of its ink behind the words.
    (:where() keeps the rule for every line no more specific than the rules for one kind of line after it.) */
-.annotator-native-marks.annotator-line-marks { mix-blend-mode: normal !important; opacity: 1 !important; }
+.annotator-native-marks.annotator-line-marks:not(#annotator) { mix-blend-mode: normal; opacity: 1; }
 .annotator-native-marks.annotator-line-marks .annotator-native-mark { border: 0; background: none; }
 .annotator-native-marks.annotator-line-marks .annotator-native-mark.has-note { border: 0; background: rgba(var(--annotator-ink), .13); }
 .annotator-native-marks.annotator-line-marks .annotator-native-mark:hover,
@@ -318,22 +321,22 @@ body {
     -webkit-mask-size: auto 100%; mask-size: auto 100%; -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; -webkit-mask-position: 0 50%; mask-position: 0 50%;
 }
 /* A reading copy open for editing marks the words themselves, so there the line is the text's own decoration. */
-.annotator-snapshot-highlight[data-annotator-style]:not([data-annotator-style="highlight"]) { background: none; text-decoration-color: rgb(var(--annotator-ink)); text-decoration-thickness: var(--annotator-line-thickness); text-underline-offset: .18em; }
+.annotator-snapshot-highlight[data-annotator-style]:not([data-annotator-style="highlight"]) { background: none; text-decoration: var(--annotator-text-line) rgb(var(--annotator-ink)) var(--annotator-line-thickness); text-underline-offset: .18em; }
 .annotator-snapshot-highlight[data-annotator-style]:not([data-annotator-style="highlight"]).is-hover { background: rgba(var(--annotator-ink), .24); }
-.annotator-snapshot-highlight[data-annotator-style="underline"] { text-decoration-line: underline; }
-.annotator-snapshot-highlight[data-annotator-style="strike-out"] { text-decoration-line: line-through; }
-.annotator-snapshot-highlight[data-annotator-style="squiggly"] { text-decoration-line: underline; text-decoration-style: wavy; }
-.annotator-native-hide-highlights .annotator-snapshot-highlight[data-annotator-style] { text-decoration-line: none; }
+.annotator-snapshot-highlight[data-annotator-style="underline"] { --annotator-text-line: underline; }
+.annotator-snapshot-highlight[data-annotator-style="strike-out"] { --annotator-text-line: line-through; }
+.annotator-snapshot-highlight[data-annotator-style="squiggly"] { --annotator-text-line: underline wavy; }
+.annotator-native-hide-highlights .annotator-snapshot-highlight[data-annotator-style] { --annotator-text-line: none; }
 
 /* ── Ink swatch (selection bar, composer, cards, legend) ────────────────── */
 .annotator-ink-swatch, button.annotator-ink-swatch {
-    /* Sized through a variable and pinned, so themes that restyle every button cannot stretch a swatch. */
     appearance: none; flex: none; display: inline-block; box-sizing: border-box; margin: 0; cursor: pointer;
-    width: var(--annotator-swatch-size, 14px) !important; height: var(--annotator-swatch-size, 14px) !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important;
-    border: 0; border-radius: 50% !important; background: rgb(var(--annotator-ink));
+    border: 0; background: rgb(var(--annotator-ink));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-normal) 22%, transparent);
     transition: transform .12s var(--annotator-ease), box-shadow .12s var(--annotator-ease), opacity .12s;
 }
+/* Sized through a variable and pinned, so themes that restyle every button cannot stretch a swatch. */
+.annotator-ink-swatch:not(#annotator) { width: var(--annotator-swatch-size, 14px); height: var(--annotator-swatch-size, 14px); min-width: 0; min-height: 0; padding: 0; border-radius: 50%; }
 button.annotator-ink-swatch:hover { transform: scale(1.18); background: rgb(var(--annotator-ink)); }
 button.annotator-ink-swatch.annotator-ink-swatch.mobile-tap { background: rgb(var(--annotator-ink)); }
 button.annotator-ink-swatch.is-current { box-shadow: 0 0 0 2px var(--annotator-swatch-ring, var(--annotator-raised)), 0 0 0 3.5px rgb(var(--annotator-ink)); }
@@ -341,6 +344,7 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 
 /* ── Selection bar: styled as a host menu ───────────────────────────────── */
 .annotator-selection-actions {
+    left: var(--annotator-bar-left); top: var(--annotator-bar-top);
     position: fixed; z-index: var(--layer-menu, 65); display: flex; align-items: center; gap: var(--size-2-2, 4px); padding: 5px 6px 5px 10px;
     border: 1px solid var(--background-modifier-border-hover, var(--annotator-hairline)); border-radius: var(--annotator-pill);
     background: var(--background-secondary); color: var(--text-normal); box-shadow: var(--shadow-s);
@@ -366,13 +370,14 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 .annotator-selection-actions button.annotator-selection-style:hover { background: var(--annotator-hover); color: var(--text-normal); }
 .annotator-selection-style svg { width: var(--icon-s, 16px); height: var(--icon-s, 16px); }
 /* Heard, not seen: the style just chosen, for a screen reader. */
-.annotator-selection-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.annotator-selection-said { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; white-space: nowrap; }
 /* With a line chosen, a swatch is that line in its ink, on a light wash of the ink where the words would be. */
 .annotator-selection-actions[data-annotator-style]:not([data-annotator-style="highlight"]) button.annotator-ink-swatch,
 .annotator-selection-actions[data-annotator-style]:not([data-annotator-style="highlight"]) button.annotator-ink-swatch:hover,
 .annotator-selection-actions[data-annotator-style]:not([data-annotator-style="highlight"]) button.annotator-ink-swatch.mobile-tap {
-    position: relative; border-radius: 3px !important; box-shadow: none; background: rgba(var(--annotator-ink), .2);
+    position: relative; box-shadow: none; background: rgba(var(--annotator-ink), .2);
 }
+.annotator-selection-actions[data-annotator-style]:not([data-annotator-style="highlight"]) .annotator-ink-swatch:not(#annotator) { border-radius: 3px; }
 .annotator-selection-actions[data-annotator-style]:not([data-annotator-style="highlight"]) button.annotator-ink-swatch.is-current { box-shadow: 0 0 0 2px var(--annotator-swatch-ring, var(--annotator-raised)), 0 0 0 3.5px rgb(var(--annotator-ink)); }
 .annotator-selection-actions:where([data-annotator-style]:not([data-annotator-style="highlight"])) .annotator-ink-swatch::after { height: 19%; background: rgb(var(--annotator-ink)); }
 .annotator-selection-actions[data-annotator-style="underline"] .annotator-ink-swatch::after { bottom: 0; border-radius: 0 0 3px 3px; }
@@ -418,8 +423,8 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 .annotator-ink-filter { flex: none; display: flex; align-items: center; gap: 7px; padding: 4px 1px 4px 4px; --annotator-swatch-size: 10px; }
 .annotator-ink-filter-icon { display: flex; color: var(--text-faint); }
 .annotator-ink-filter-icon svg { width: 11px; height: 11px; }
-.annotator-ink-filter:has(.annotator-ink-swatch.is-current) .annotator-ink-swatch:not(.is-current) { opacity: .35; }
-.annotator-ink-filter:has(.is-current) .annotator-ink-filter-icon { color: var(--text-accent); }
+.annotator-ink-filter.is-by-ink .annotator-ink-swatch:not(.is-current) { opacity: .35; }
+.annotator-ink-filter:is(.is-by-ink, .is-noted) .annotator-ink-filter-icon { color: var(--text-accent); }
 /* Only what has a note: a quiet toggle before the inks, lit while it narrows the list. Named by its place as well
    as its class, so that the app's own button styles (padding and a filled background, on mobile) do not reach it. */
 .annotator-ink-filter button.annotator-note-filter { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; box-shadow: none; color: var(--text-faint); cursor: pointer; }
@@ -504,8 +509,8 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 .annotator-native-card.is-selected { background: rgba(var(--annotator-ink), .13); }
 .annotator-native-card.is-editing, .annotator-native-card.is-editing:hover { background: transparent; }
 /* Hovering a reply should not also light up the whole thread around it. */
-.annotator-native-card:has(.annotator-native-card:hover) { background: transparent; }
-.annotator-native-card.is-selected:has(.annotator-native-card:hover) { background: rgba(var(--annotator-ink), .13); }
+.annotator-native-card.has-hovered-reply { background: transparent; }
+.annotator-native-card.is-selected.has-hovered-reply { background: rgba(var(--annotator-ink), .13); }
 
 .annotator-ui .annotator-card-quote {
     position: relative; margin: 0; padding: 0; padding-inline-start: 11px; border: 0; background: none;
@@ -518,10 +523,16 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 .annotator-ui .annotator-card-quote:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; border-radius: 3px; }
 /* How the passage is marked shows on its quote: the words carry the line, in the annotation's ink. */
 .annotator-native-card[data-annotator-style]:not([data-annotator-style="highlight"]) > .annotator-card-quote,
-.annotator-editor-card[data-annotator-style]:not([data-annotator-style="highlight"]) > .annotator-card-quote { text-decoration-color: rgb(var(--annotator-ink)); text-decoration-thickness: max(1px, calc(var(--annotator-line-thickness) * .75)); text-underline-offset: .2em; }
-.annotator-native-card[data-annotator-style="underline"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="underline"] > .annotator-card-quote { text-decoration-line: underline; }
-.annotator-native-card[data-annotator-style="strike-out"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="strike-out"] > .annotator-card-quote { text-decoration-line: line-through; }
-.annotator-native-card[data-annotator-style="squiggly"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="squiggly"] > .annotator-card-quote { text-decoration-line: underline; text-decoration-style: wavy; }
+.annotator-editor-card[data-annotator-style]:not([data-annotator-style="highlight"]) > .annotator-card-quote { text-decoration: var(--annotator-text-line) rgb(var(--annotator-ink)) max(1px, calc(var(--annotator-line-thickness) * .75)); text-underline-offset: .2em; }
+.annotator-native-card[data-annotator-style="underline"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="underline"] > .annotator-card-quote { --annotator-text-line: underline; }
+.annotator-native-card[data-annotator-style="strike-out"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="strike-out"] > .annotator-card-quote { --annotator-text-line: line-through; }
+.annotator-native-card[data-annotator-style="squiggly"] > .annotator-card-quote, .annotator-editor-card[data-annotator-style="squiggly"] > .annotator-card-quote { --annotator-text-line: underline wavy; }
+/* An iPhone's older web view takes the line, its ink and its shape together only under WebKit's own name, and draws it as thick as it likes. */
+@supports not (text-decoration: underline wavy 1px) {
+    .annotator-snapshot-highlight[data-annotator-style]:not([data-annotator-style="highlight"]),
+    .annotator-native-card[data-annotator-style]:not([data-annotator-style="highlight"]) > .annotator-card-quote,
+    .annotator-editor-card[data-annotator-style]:not([data-annotator-style="highlight"]) > .annotator-card-quote { -webkit-text-decoration: var(--annotator-text-line) rgb(var(--annotator-ink)); }
+}
 .annotator-card-quote.is-collapsed { display: -webkit-box; -webkit-line-clamp: var(--annotator-quote-lines); -webkit-box-orient: vertical; overflow: hidden; }
 .annotator-ui .annotator-quote-toggle { display: block; margin: 3px 0 0; margin-inline-start: 11px; }
 /* The reader's own quote of a passage is their Markdown, drawn as a note's is; the words stay the quote's. */
@@ -573,8 +584,8 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 .annotator-native-card.is-selected > .annotator-card-foot > .annotator-card-actions,
 .annotator-native-card:focus-within > .annotator-card-foot > .annotator-card-actions,
 .annotator-card-actions:focus-within, .annotator-card-actions.is-confirming, .annotator-card-actions.is-choosing { opacity: 1; pointer-events: auto; }
-.annotator-native-card:has(.annotator-native-card:hover) > .annotator-card-foot > .annotator-card-actions:not(:focus-within):not(.is-confirming):not(.is-choosing),
-.annotator-native-card:has(.annotator-native-card:focus-within) > .annotator-card-foot > .annotator-card-actions:not(:focus-within):not(.is-confirming):not(.is-choosing) { opacity: 0; pointer-events: none; }
+.annotator-native-card.has-hovered-reply > .annotator-card-foot > .annotator-card-actions:not(:focus-within):not(.is-confirming):not(.is-choosing),
+.annotator-native-card.has-focused-reply > .annotator-card-foot > .annotator-card-actions:not(:focus-within):not(.is-confirming):not(.is-choosing) { opacity: 0; pointer-events: none; }
 .annotator-card-list > .annotator-native-card:first-child > .annotator-card-foot > .annotator-card-actions { inset-block-start: -6px; }
 /* Nor over a section's label (a chapter, a page): the first card under one leaves the actions room above it. */
 .annotator-card-list > .annotator-group + .annotator-native-card { margin-block-start: 16px; }
@@ -589,9 +600,9 @@ button.annotator-ink-swatch:focus-visible { outline: 2px solid var(--interactive
 /* Touch has no hover: actions sit in the flow under the card, always there. */
 .is-mobile .annotator-card-foot, :is(.annotator-always-actions, .annotator-always-actions-setting) .annotator-card-foot { display: flex; align-items: center; justify-content: space-between; height: auto; min-height: 26px; margin-top: 4px; }
 .is-mobile .annotator-card-actions, :is(.annotator-always-actions, .annotator-always-actions-setting) .annotator-card-actions { position: static; margin-inline-start: auto; padding: 0; border: 0; background: none; box-shadow: none; opacity: 1; pointer-events: auto; }
-/* The same again for a card that holds a hovered reply, kept apart: a browser that does not know :has() drops the whole rule it is in. */
-.is-mobile .annotator-native-card:has(.annotator-native-card:hover) > .annotator-card-foot > .annotator-card-actions,
-:is(.annotator-always-actions, .annotator-always-actions-setting) .annotator-native-card:has(.annotator-native-card:hover) > .annotator-card-foot > .annotator-card-actions { position: static; margin-inline-start: auto; padding: 0; border: 0; background: none; box-shadow: none; opacity: 1; pointer-events: auto; }
+/* The same again for a card that holds a hovered reply. */
+.is-mobile .annotator-native-card.has-hovered-reply > .annotator-card-foot > .annotator-card-actions,
+:is(.annotator-always-actions, .annotator-always-actions-setting) .annotator-native-card.has-hovered-reply > .annotator-card-foot > .annotator-card-actions { position: static; margin-inline-start: auto; padding: 0; border: 0; background: none; box-shadow: none; opacity: 1; pointer-events: auto; }
 
 /* Replies hang from a thread line under their annotation. */
 .annotator-native-card.is-reply { margin: 6px 0 2px; margin-inline-start: 11px; padding: 4px 0 4px; padding-inline-start: 10px; border-radius: 0; border-inline-start: 1.5px solid var(--annotator-hairline); }
@@ -703,14 +714,14 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .is-phone .annotator-ui.is-composing .annotator-head { padding-bottom: 6px; border-bottom: 1px solid var(--annotator-hairline); }
 .is-mobile .annotator-ui .annotator-native-actions > button:not(.annotator-text-button),
 .is-mobile .annotator-ui .annotator-card-actions.is-confirming button { height: var(--input-height, 44px); }
-.is-mobile .annotator-selection-actions { top: auto !important; bottom: calc(80px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); left: calc(var(--annotator-source-center, 50vw) - var(--annotator-source-width, 100vw) / 2 + 8px) !important; right: calc(100vw - var(--annotator-source-center, 50vw) - var(--annotator-source-width, 100vw) / 2 + 8px); margin-inline: auto; width: -webkit-fit-content; width: fit-content; max-width: calc(var(--annotator-source-width, 100vw) - 16px); padding: 8px 8px 8px 14px; --annotator-swatch-size: 26px; }
+.is-mobile .annotator-selection-actions { top: auto; bottom: calc(80px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); left: calc(var(--annotator-source-center, 50vw) - var(--annotator-source-width, 100vw) / 2 + 8px); right: calc(100vw - var(--annotator-source-center, 50vw) - var(--annotator-source-width, 100vw) / 2 + 8px); margin-inline: auto; width: fit-content; max-width: calc(var(--annotator-source-width, 100vw) - 16px); padding: 8px 8px 8px 14px; --annotator-swatch-size: 26px; }
 /* The swatches stand as far apart as the reader's width allows, so that the style control fits beside them on a narrow phone. */
 .is-mobile .annotator-selection-inks { gap: clamp(6px, calc((var(--annotator-source-width, 100vw) - 318px) / 5), 14px); padding-inline-end: 12px; }
 .is-mobile .annotator-selection-actions button.annotator-selection-style { width: 36px; height: 40px; margin-inline-start: -8px; }
 .is-mobile .annotator-selection-actions button.annotator-selection-note { height: 40px; padding: 0 14px 0 12px; }
 @media (prefers-reduced-motion: reduce) {
-    .annotator-selection-actions, .annotator-editor-card, .annotator-native-marks .annotator-native-mark.is-flash { animation: none !important; }
-    .annotator-native-marks .annotator-native-mark, .annotator-ink-swatch, button.annotator-ink-swatch, .annotator-ui button.annotator-spine-tick, .annotator-spine-here, .annotator-native-card, .annotator-card-actions { transition: none !important; }
+    .annotator-selection-actions:not(#annotator), .annotator-editor-card:not(#annotator), .annotator-native-marks .annotator-native-mark.is-flash:not(#annotator) { animation: none; }
+    :is(.annotator-native-marks .annotator-native-mark, .annotator-ink-swatch, .annotator-ui button.annotator-spine-tick, .annotator-spine-here, .annotator-native-card, .annotator-card-actions):not(#annotator) { transition: none; }
 }
 
 /* ── Settings, library and migration (all built from host components) ───── */
@@ -778,7 +789,6 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-epub-reader .annotator-book-toolbar { flex: none; position: static; }
 .annotator-epub-reader > p { flex: none; margin: 8px 0; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .annotator-book-viewport { flex: 1; min-height: 0; overflow: auto; overflow-anchor: none; }
-.annotator-epub-reader[data-reading-mode="pagination"] .annotator-publication-content { column-count: 1; column-gap: 24px; column-fill: auto; }
 .annotator-epub-reader[data-reading-mode="pagination"] .annotator-book-viewport { overflow-y: hidden; }
 .annotator-epub-reader[data-reading-mode="scroll"] .annotator-page-turn { display: none; }
 .is-mobile .annotator-book-toolbar .annotator-reader-icon { flex-basis: 44px; width: 44px; height: 44px; }
@@ -851,7 +861,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-transcript-passage [data-transcript-cue]:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
 @media(max-width:600px) { .annotator-transcript-passage { display:block; } .annotator-transcript-passage span { display:block; } }
 
-.annotator-transcript-passage[hidden] { display:none !important; }
+.annotator-transcript-passage[hidden]:not(#annotator) { display: none; }
 .annotator-transcript-passage.is-current { background:var(--text-highlight-bg, var(--background-secondary)); border-inline-start-color:var(--interactive-accent); border-radius:var(--radius-s); }
 .annotator-transcript-controls button[aria-pressed=true] { background:var(--interactive-accent); color:var(--text-on-accent); }
 /* Reader theme can differ from Obsidian's application theme: the reader redefines the host's colour variables for its own subtree (below), and its controls are styled from those. */
@@ -861,8 +871,8 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-pdf-appearance .pdfViewer .canvasWrapper { filter: var(--annotator-pdf-adjustments, none); }
 
 /* Fixed page coordinates are confined below the app chrome and scaled as a unit. */
-.annotator-epub-reader .annotator-fixed-page { position: relative; overflow: hidden; contain: layout paint style; isolation: isolate; width: 100%; margin: 0; padding: 0; border: 0; break-inside: avoid; }
-.annotator-epub-reader .annotator-fixed-page-canvas { position: absolute !important; top: 0 !important; left: 0 !important; transform-origin: 0 0; margin: 0 !important; padding: 0 !important; max-width: none !important; max-height: none !important; font-size: 16px; line-height: normal; }
+.annotator-epub-reader .annotator-fixed-page { position: relative; overflow: hidden; contain: layout paint style; isolation: isolate; width: 100%; margin: 0; padding: 0; border: 0; }
+.annotator-epub-reader .annotator-fixed-page-canvas:not(#annotator) { position: absolute; top: 0; left: 0; transform-origin: 0 0; margin: 0; padding: 0; max-width: none; max-height: none; font-size: 16px; line-height: normal; }
 .annotator-epub-reader[data-page-layout="fixed"] .annotator-publication-content { margin: 0; }
 .annotator-epub-reader[data-reading-mode="scroll"] .annotator-fixed-page + .annotator-fixed-page { margin-block-start: 16px; padding-block-start: 0; border: 0; }
 .annotator-epub-reader .annotator-fixed-page { flex: none; }
@@ -951,7 +961,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-video-tool.is-icon { width: 28px; height: 28px; padding: 0; justify-content: center; border: 0; box-shadow: none; }
 .annotator-video-tool.is-icon:not(:hover) { background-color: transparent; }
 /* The words stay in the accessibility tree; sighted users get the icon and its tooltip. */
-.annotator-video-tool.is-icon .annotator-video-tool-label, .annotator-video-playback.is-quiet { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.annotator-video-tool.is-icon .annotator-video-tool-label, .annotator-video-playback.is-quiet { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; border: 0; }
 .annotator-video-view .annotator-video-playback { margin: var(--size-4-2, 8px) 0; color: var(--annotator-label-color); font-size: var(--font-ui-small); }
 .annotator-video-view .annotator-video-transcript h3 { margin: var(--size-4-4, 16px) 0 var(--size-4-2, 8px); font-size: var(--font-ui-medium); }
 
@@ -1067,7 +1077,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-page-theme.is-current .annotator-page-swatch { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
 .annotator-page-theme:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 /* The card a PDF's "Page appearance" action opens: the host's own menu surface. */
-.menu.annotator-appearance { position: fixed; z-index: var(--layer-menu, 65); width: 268px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.menu.annotator-appearance { position: fixed; left: var(--annotator-card-left); top: var(--annotator-card-top); z-index: var(--layer-menu, 65); width: 268px; padding: 10px 12px 12px; display: grid; gap: 8px; }
 .annotator-appearance-title, .annotator-book-label { font-size: var(--font-ui-smaller); font-weight: var(--font-medium); letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); }
 .view-action.annotator-appearance-action[aria-expanded="true"] { background: var(--background-modifier-hover); color: var(--icon-color-hover, var(--text-normal)); }
 
@@ -1144,19 +1154,21 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
    The picture stays put: a contained player with the notes laid along a
    timeline under it, and the transcript scrolling in its own area below.
    (Without this the player took the whole pane and pushed the words away.) */
+.annotator-video-view { --annotator-video-width: min(100% - 2 * var(--size-4-4), 82vh); }
+@supports (width: 1cqh) { .annotator-video-view { --annotator-video-width: min(100% - 2 * var(--size-4-4), 50cqh * 16 / 9); } }
 .annotator-video-view.view-content, .annotator-video-view { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; container-type: size; }
 .annotator-video-view .annotator-video-toolbar { flex: none; margin: 0; padding: 6px var(--size-4-3) 6px var(--size-4-4); border-bottom: 1px solid var(--background-modifier-border); }
 .annotator-video-view .annotator-video-toolbar h2 { font-size: var(--font-ui-medium); }
 .annotator-video-view .annotator-video-toolbar .annotator-video-tool.mod-cta { order: 5; margin-inline: 8px 0; height: 28px; padding-inline: 10px; font-size: var(--font-ui-small); cursor: pointer; }
 .annotator-video-view .annotator-video-toolbar .annotator-video-tool.is-icon { cursor: pointer; color: var(--icon-color); }
 .annotator-video-view .annotator-video-surface {
-    flex: 0 1 auto; align-self: center; width: min(100% - 2 * var(--size-4-4), 82vh); width: min(100% - 2 * var(--size-4-4), 50cqh * 16 / 9);
+    flex: 0 1 auto; align-self: center; width: var(--annotator-video-width);
     min-height: 0; aspect-ratio: 16 / 9; margin: var(--size-4-4) 0 0; border-radius: var(--radius-l, 12px); overflow: hidden; background: #000;
     box-shadow: 0 1px 2px rgb(0 0 0 / .2), 0 8px 24px -8px rgb(0 0 0 / .35);
 }
 .annotator-video-view .annotator-video-player { min-height: 0; }
 /* The timeline: one hairline, a dot per note, a playhead. */
-.annotator-video-timeline { flex: none; align-self: center; width: min(100% - 2 * var(--size-4-4), 82vh); width: min(100% - 2 * var(--size-4-4), 50cqh * 16 / 9); padding: 10px 0 0; }
+.annotator-video-timeline { flex: none; align-self: center; width: var(--annotator-video-width); padding: 10px 0 0; }
 .annotator-video-timeline[hidden] { display: none; }
 .annotator-video-track { position: relative; height: 18px; margin-inline: 6px; }
 .annotator-video-track::before { content: ""; position: absolute; inset-inline: -6px; top: 8px; height: 2px; border-radius: 1px; background: var(--background-modifier-border); }
@@ -1195,7 +1207,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 @media (max-width: 600px) { .annotator-video-view .annotator-transcript-passage { display: grid; } .annotator-video-view .annotator-transcript-passage span { display: inline; } }
 @media (prefers-reduced-motion: reduce) { .annotator-video-playhead, .annotator-video-track .annotator-video-marker { transition: none; } }
 /* Transcript header: title and count on the left, search and follow on the right, the loading actions on one line under them. */
-.annotator-video-view .annotator-video-transcript { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 22rem); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); align-items: center; column-gap: 10px; align-content: start; }
+.annotator-video-view .annotator-video-transcript { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 22rem); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); align-items: center; gap: 0 10px; align-content: start; }
 .annotator-video-view .annotator-video-transcript > h3 { grid-area: 1 / 1; margin: 0; }
 .annotator-video-view .annotator-video-transcript > .annotator-transcript-status { grid-area: 1 / 2; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .annotator-video-view .annotator-video-transcript > .annotator-transcript-controls ~ .annotator-transcript-controls { grid-area: 1 / 3; flex-wrap: nowrap; padding-block: 8px; }
@@ -1262,12 +1274,12 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
     .annotator-page-notes .annotator-native-mark.annotator-page-note-mark.is-flash { animation: none; }
 }
 /* Marking: a crosshair over the pages and a dashed frame that follows the drag. */
-.annotator-area-mode .page, .annotator-area-mode .page * { cursor: crosshair !important; user-select: none !important; -webkit-user-select: none !important; }
+.annotator-area-mode :is(.page, .page *):not(#annotator) { cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .annotator-area-mode .page { touch-action: none; }
 .annotator-area-mode .annotator-native-marks { pointer-events: none; }
 .annotator-area-mode .annotator-native-marks .annotator-native-mark { pointer-events: none; }
 /* A PDF on a Canvas card that is not selected: its marks let every press through to Canvas, which selects the card (or moves it) first, as Obsidian does. */
-.canvas-node:not(.is-focused) .annotator-native-marks, .canvas-node:not(.is-focused) .annotator-native-marks *, .canvas-node:not(.is-focused) .annotator-native-marks *::before, .canvas-node:not(.is-focused) .annotator-native-marks *::after { pointer-events: none !important; }
+.canvas-node:not(.is-focused) .annotator-native-marks:not(#annotator), .canvas-node:not(.is-focused) .annotator-native-marks *:not(#annotator), .canvas-node:not(.is-focused) .annotator-native-marks *:not(#annotator)::before, .canvas-node:not(.is-focused) .annotator-native-marks *:not(#annotator)::after { pointer-events: none; }
 .annotator-area-band { position: absolute; z-index: 9; box-sizing: border-box; pointer-events: none; border: 1.5px dashed var(--interactive-accent); border-radius: 4px; background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); box-shadow: 0 0 0 9999px rgb(0 0 0 / .12); }
 .view-action.annotator-area-action.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
 /* In the sidebar: the way back to the region, then its picture and the note. */
@@ -1299,21 +1311,21 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-epub-reader > p[role="status"] { color: var(--text-muted); }
 /* Video: the tab already carries the title; the bar is the tools. The note button says when, quietly. */
 .annotator-video-view .annotator-video-toolbar { justify-content: flex-end; padding-block: 4px; }
-.annotator-video-view .annotator-video-toolbar h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.annotator-video-view .annotator-video-toolbar h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; border: 0; }
 .annotator-video-view .annotator-video-toolbar .annotator-video-tool.annotator-video-note { order: 5; height: 28px; margin-inline: 8px 0; padding-inline: 10px; gap: 6px; font-size: var(--font-ui-small); font-variant-numeric: tabular-nums; cursor: pointer; }
 .annotator-video-track { cursor: pointer; }
 .annotator-video-track::before { top: 7.5px; height: 3px; background: color-mix(in srgb, var(--text-faint) 55%, transparent); }
 /* The transcript shares the player's width, so its times sit under the timeline's. */
-.annotator-video-view .annotator-video-transcript { align-self: center; width: min(100% - 2 * var(--size-4-4), 82vh); width: min(100% - 2 * var(--size-4-4), 50cqh * 16 / 9); padding-inline: 0; }
+.annotator-video-view .annotator-video-transcript { align-self: center; width: var(--annotator-video-width); padding-inline: 0; }
 .annotator-video-view .annotator-transcript-passages { margin-inline: 0; }
 .annotator-video-view .annotator-transcript-passage { padding-inline: 0 var(--size-4-2); grid-template-columns: 2.6em minmax(0, 1fr); }
 .annotator-video-view .annotator-transcript-passage .annotator-transcript-time { justify-self: start; }
 /* The standing hint is for assistive technology; the highlighted row already says where playback is. */
-.annotator-video-view .annotator-video-transcript > .annotator-transcript-position { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.annotator-video-view .annotator-video-transcript > .annotator-transcript-position { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; border: 0; }
 /* Areas: a tab at the frame's corner says "this is a mark", not a focus ring; the picture in its card is ruled in its ink. */
 .annotator-native-areas .annotator-native-mark.annotator-area-mark::before { content: ""; position: absolute; top: -1.5px; inset-inline-start: -1.5px; width: 14px; height: 14px; border-radius: 4px 0 7px 0; background: rgb(var(--annotator-ink)); }
 [data-annotator-page="dark"] .annotator-native-areas .annotator-native-mark.annotator-area-mark { background: rgba(var(--annotator-ink), .05); }
-.annotator-native-card:has(> .annotator-card-area) .markdown-rendered > :first-child .image-embed, .annotator-native-card:has(> .annotator-card-area) .markdown-rendered > .image-embed:first-child { padding-inline-start: 11px; border-inline-start: 3px solid rgb(var(--annotator-ink)); }
+.annotator-native-card.has-area .markdown-rendered > :first-child .image-embed, .annotator-native-card.has-area .markdown-rendered > .image-embed:first-child { padding-inline-start: 11px; border-inline-start: 3px solid rgb(var(--annotator-ink)); }
 .annotator-native-card .markdown-rendered img { max-height: 150px; }
 
 /* ── After the interaction and accessibility review ───────────────────────── */
@@ -1321,11 +1333,12 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
    links followed. Only the frame's edge and its corner tab are the mark. */
 .annotator-native-areas .annotator-native-mark.annotator-area-mark { pointer-events: none; }
 .annotator-native-areas .annotator-native-mark.annotator-area-mark::before { pointer-events: auto; cursor: pointer; width: 16px; height: 16px; }
-.annotator-native-areas .annotator-native-mark.annotator-area-mark::after {
-    content: ""; position: absolute; inset: -5px; pointer-events: auto; cursor: pointer;
-    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 10px 10px, 10px calc(100% - 10px), calc(100% - 10px) calc(100% - 10px), calc(100% - 10px) 10px, 10px 10px);
-}
-.annotator-area-mode .annotator-native-areas .annotator-native-mark.annotator-area-mark::before, .annotator-area-mode .annotator-native-areas .annotator-native-mark.annotator-area-mark::after { pointer-events: none; }
+.annotator-area-edge { position: absolute; inset: -5px; pointer-events: auto; cursor: pointer; }
+.annotator-area-edge.is-top { bottom: auto; height: 10px; }
+.annotator-area-edge.is-bottom { top: auto; height: 10px; }
+.annotator-area-edge.is-left { right: auto; width: 10px; }
+.annotator-area-edge.is-right { left: auto; width: 10px; }
+.annotator-area-mode .annotator-native-areas .annotator-native-mark.annotator-area-mark::before, .annotator-area-mode .annotator-area-edge { pointer-events: none; }
 /* Marking mode says what it is and how to leave it. */
 .annotator-area-hint {
     position: absolute; z-index: 20; top: 62px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 10px;
@@ -1376,7 +1389,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 /* ── Video on a phone ───────────────────────────────────────────────────────
    One scrolling page: player, timeline, transcript, then the notes. No drawer
    over the picture. The transcript header is three tight rows. */
-.is-phone .annotator-video-view .annotator-video-transcript { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; row-gap: 8px; column-gap: 10px; align-items: center; padding-top: 12px; }
+.is-phone .annotator-video-view .annotator-video-transcript { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; gap: 8px 10px; align-items: center; padding-top: 12px; }
 .is-phone .annotator-video-view .annotator-video-transcript > * { margin-block: 0; }
 .is-phone .annotator-video-view .annotator-video-transcript > h3 { grid-area: 1 / 1; }
 .is-phone .annotator-video-view .annotator-video-transcript > .annotator-transcript-status { grid-area: 1 / 2; }
@@ -1427,11 +1440,11 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 }
 .annotator-video-panel .annotator-video-card > h3 + button ~ button.annotator-video-action:hover { background: var(--background-modifier-hover); color: var(--icon-color-hover, var(--text-normal)); }
 .annotator-video-panel .annotator-video-card > h3 + button ~ button.annotator-video-action:disabled { cursor: default; opacity: .35; }
-.annotator-video-panel .annotator-video-card:hover > .annotator-video-action, .annotator-video-panel .annotator-video-card:focus-within > .annotator-video-action,
-.annotator-video-panel .annotator-video-card.is-selected > .annotator-video-action, .is-mobile .annotator-video-panel .annotator-video-card > .annotator-video-action { opacity: 1 !important; }
+.annotator-video-panel .annotator-video-card:hover > .annotator-video-action:not(#annotator), .annotator-video-panel .annotator-video-card:focus-within > .annotator-video-action:not(#annotator),
+.annotator-video-panel .annotator-video-card.is-selected > .annotator-video-action:not(#annotator), .is-mobile .annotator-video-panel .annotator-video-card > .annotator-video-action:not(#annotator) { opacity: 1; }
 .annotator-video-action-icon { display: flex; }
 .annotator-video-action-icon svg { width: 15px; height: 15px; }
-.annotator-video-action-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.annotator-video-action-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; border: 0; }
 /* Confirming a delete is words, not an icon: it says what the next press does. */
 .annotator-video-panel .annotator-video-card > h3 + button ~ button.annotator-video-action.is-confirming { width: auto; padding: 0 8px; opacity: 1; font-size: var(--font-ui-smaller); color: var(--text-normal); background: var(--background-modifier-hover); }
 .annotator-video-panel .annotator-video-card > h3 + button ~ button.annotator-video-action.is-confirming:first-of-type, .annotator-video-panel .annotator-video-card > button.annotator-video-action.is-confirming[aria-label="Delete"] { color: var(--text-error); }
@@ -1490,7 +1503,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 @media (max-width: 520px) { .annotator-area-hint.annotator-frame-hint { flex-wrap: wrap; justify-content: flex-end; } .annotator-frame-hint span { flex: 1 1 100%; } }
 .is-phone .annotator-video-view .annotator-frame-bar { align-self: stretch; align-items: stretch; max-width: none; margin-inline: var(--size-4-3); }
 /* On a phone the app pads every editor in the main area to clear its floating header; a note's own small editor is not under it. */
-.is-phone .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-scroller { padding: 0 !important; }
+.is-phone .annotator-rich-editor .markdown-source-view.mod-cm6 .cm-scroller:not(#annotator) { padding: 0; }
 
 /* ── Drawing on a page ─────────────────────────────────────────────────────── */
 /* Saved strokes, and the ones being drawn, in page units over the whole page. */
@@ -1523,7 +1536,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-card-drawing { display: block; width: 100%; max-height: 96px; margin: 6px 0 2px; }
 /* The eraser, and what it is about to take. */
 .annotator-area-hint .annotator-draw-eraser.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
-.annotator-erase-mode .page, .annotator-erase-mode .page * { cursor: cell !important; }
+.annotator-erase-mode :is(.page, .page *):not(#annotator) { cursor: cell; }
 .annotator-drawing-live g path { fill: none; }
 
 /* The area in hand can be dragged by its corner and resized by the opposite one. */
@@ -1540,7 +1553,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 /* A recording without a picture: only its controls. */
 .annotator-video-view .annotator-video-surface.is-audio { aspect-ratio: auto; height: 56px; min-height: 56px; background: transparent; box-shadow: none; border-radius: var(--radius-m); }
 .annotator-video-surface.is-audio .annotator-video-player { width: 100%; height: 56px; background: transparent; }
-.annotator-video-view:has(.annotator-video-surface.is-audio) .annotator-video-frame { display: none; }
+.annotator-video-view.is-audio .annotator-video-toolbar .annotator-video-frame { display: none; }
 
 /* A damaged block in the note: said plainly, with the way to each line. */
 .annotator-damaged p { margin: 0 0 6px; }
@@ -1551,18 +1564,22 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-damaged-more { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
 /* On a phone the page-colour card is a sheet at the bottom of the screen, clear of the system's gesture bar, not a card hung from a small button. */
-.is-phone .menu.annotator-appearance { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: calc(max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 72px); width: auto; max-width: none; padding: 14px 16px 16px; border-radius: var(--radius-xl, 16px); z-index: var(--layer-menu, 65); }
+.is-phone .menu.annotator-appearance { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 72px); width: auto; max-width: none; padding: 14px 16px 16px; border-radius: var(--radius-xl, 16px); z-index: var(--layer-menu, 65); }
 .is-phone .menu.annotator-appearance .annotator-page-themes { justify-content: space-around; }
 
 /* On a phone the app's navigation floats over the bottom of the view: the last notes of a video can be scrolled clear of it. */
 .is-phone .annotator-video-view { padding-bottom: calc(max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 104px); }
 
 /* ── A book's type: the reader's choice over the publisher's ───────────────── */
+.annotator-epub-reader {
+    --annotator-book-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --annotator-book-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
 /* Code, mathematics and drawings keep their own faces. Fixed pages keep the publisher's layout whole. */
 .annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif !important; }
+.annotator-epub-reader[data-book-font="serif"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-serif) !important; }
 .annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"]) .annotator-publication-content,
-.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; }
+.annotator-epub-reader[data-book-font="sans"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--annotator-book-sans) !important; }
 .annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"]) .annotator-publication-content,
 .annotator-epub-reader[data-book-font="notes"]:not([data-page-layout="fixed"]) .annotator-publication-content :not(code, pre, kbd, samp, code *, pre *, math, math *, svg, svg *) { font-family: var(--font-text) !important; }
 .annotator-epub-reader[data-book-leading]:not([data-page-layout="fixed"]) .annotator-publication-content,
@@ -1595,7 +1612,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-book-find-result:hover, .annotator-book-find-result:focus-visible { background: var(--background-modifier-hover); color: var(--text-normal); }
 .annotator-book-find-result:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .annotator-book-find-result mark { background: color-mix(in srgb, var(--interactive-accent) 32%, transparent); color: var(--text-normal); font-weight: var(--font-semibold, 600); border-radius: 3px; padding: 0 2px; }
-.annotator-book-find-result { background: transparent !important; }
+.annotator-book-find-result:not(#annotator) { background: transparent; }
 
 /* Notes at one moment: one marker with their number; the others wait behind it and come forward with the keyboard. */
 .annotator-video-track .annotator-video-marker.is-behind { opacity: 0; pointer-events: none; }
@@ -1617,7 +1634,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 
 /* A saved drawing in hand: a grip to move it by, a pencil that opens it for changes. While it is open, its changing copy is what shows. */
-.annotator-native-areas .is-editing { display: none !important; }
+.annotator-native-areas .is-editing:not(#annotator) { display: none; }
 .annotator-native-areas .annotator-drawing-strokes { transition: none; }
 .annotator-native-areas .annotator-drawing-edit { position: absolute; z-index: 3; pointer-events: auto; transform: translate(-50%, -50%); width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted); box-shadow: var(--shadow-s); cursor: pointer; }
 .annotator-native-areas .annotator-drawing-edit:hover, .annotator-native-areas .annotator-drawing-edit:focus-visible { color: var(--text-normal); background: var(--background-primary); border-color: rgba(var(--annotator-ink), .8); }
@@ -1628,7 +1645,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-draw-bar .mod-warning { background: var(--background-modifier-error); color: var(--text-on-accent); }
 
 /* A picture of a book kept with a note: framed in its ink, never tinted, so it stays as the book shows it. */
-.annotator-native-marks.annotator-figure-marks { mix-blend-mode: normal !important; opacity: 1 !important; }
+.annotator-native-marks.annotator-figure-marks:not(#annotator) { mix-blend-mode: normal; opacity: 1; }
 .annotator-native-marks .annotator-native-mark.annotator-figure-mark,
 .annotator-native-marks .annotator-native-mark.annotator-figure-mark.has-note { background: none; mix-blend-mode: normal; border: 2px solid color-mix(in srgb, rgb(var(--annotator-ink)) 70%, var(--annotator-mark-shade, #000)); border-radius: 4px; box-sizing: border-box; box-shadow: 0 0 0 1px var(--background-primary); }
 .annotator-native-marks .annotator-native-mark.annotator-figure-mark:hover,
@@ -1686,7 +1703,7 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .annotator-native-card .annotator-card-words, .annotator-card-words { color: var(--text-muted); }
 
 /* Dark PDF pages with their pictures turned too: the page while it is not drawn yet is the app's surface, not white paper. */
-.annotator-pdf-appearance[data-annotator-figures="turned"] .pdfViewer .page { background-color: var(--background-primary) !important; }
+.annotator-pdf-appearance[data-annotator-figures="turned"] .pdfViewer .page:not(#annotator) { background-color: var(--background-primary); }
 .annotator-pdf-appearance[data-annotator-figures="turned"] .pdf-thumbnail-view .thumbnailImage, .annotator-pdf-appearance[data-annotator-figures="turned"] .thumbnailImage { filter: var(--annotator-pdf-adjustments, none); }
 .annotator-appearance-option { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: var(--font-ui-small); color: var(--text-normal); cursor: pointer; }
 .annotator-appearance-option input[type="checkbox"] { flex: none; margin: 0; }
@@ -1715,19 +1732,19 @@ body:is(.annotator-compact, .annotator-compact-setting) { --annotator-quote-line
 .metadata-property[data-property-key="annotator-snapshot"], .metadata-property[data-property-key="annotator-archive"], .metadata-property[data-property-key="annotator-source-file"] { display: none; }
 
 /* Reading with the whole screen on a phone: the app's header and its navigation bar step aside; a small button brings them back. */
-body.annotator-reading-fullscreen .mobile-navbar, body.annotator-reading-fullscreen .mobile-toolbar { display: none !important; }
-body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-header { display: none !important; }
+body.annotator-reading-fullscreen :is(.mobile-navbar, .mobile-toolbar):not(#annotator) { display: none; }
+body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-header:not(#annotator) { display: none; }
 /* The reader then starts where the header did, clear of the system's own bar at the top. */
-body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-content { margin-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px)) !important; }
+body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-content:not(#annotator) { margin-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px)); }
 /* At the foot of the screen, where the navigation bar was: clear of the reader's own controls at the top. */
 .annotator-fullscreen-exit { position: fixed; z-index: var(--layer-popover, 30); bottom: calc(max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)) + 12px); inset-inline-end: 12px; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--background-modifier-border); background: color-mix(in srgb, var(--background-primary) 82%, transparent); color: var(--text-muted); box-shadow: var(--shadow-s); opacity: .55; cursor: pointer; }
 .annotator-fullscreen-exit:hover, .annotator-fullscreen-exit:focus-visible, .annotator-fullscreen-exit:active { opacity: 1; color: var(--text-normal); }
 .annotator-fullscreen-exit .svg-icon { width: 16px; height: 16px; }
 /* ...and ends at the foot of the screen: the room kept for the navigation bar is given back to the page. */
-body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-content { --view-bottom-spacing: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)); padding-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)) !important; }
+body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-content > .view-content:not(#annotator) { --view-bottom-spacing: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)); padding-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px)); }
 
 /* Back after a link inside a PDF: there only while there is somewhere to go back to. */
-.annotator-back-action[hidden] { display: none !important; }
+.annotator-back-action[hidden]:not(#annotator) { display: none; }
 
 /* ── Browsers that cannot mix colours ─────────────────────────────
    color-mix() came with Chrome 111 and Safari 16.2. A phone whose WebView is
@@ -1831,6 +1848,8 @@ body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-c
 /* Open from outside Obsidian: the recipe and the address as text to copy, across the whole row under what they are for
    (an address wraps rather than being cut off); what Install came to; the recipe folded under "Do it yourself"; and the
    button in the notice for a file outside the vault. */
+/* In Obsidian 1.13's list of settings every entry is a row; one that is no single setting gives its whole place to what is in it. */
+.annotator-settings-block:not(#annotator) { display: block; padding: 0; }
 .annotator-open-with-block { flex-wrap: wrap; row-gap: var(--size-4-2); }
 .annotator-open-with-block > .setting-item-control { flex: 1 1 100%; justify-content: flex-start; align-items: flex-start; }
 .annotator-open-with-recipe { flex: 1 1 auto; width: 100%; min-width: 0; font-family: var(--font-monospace); font-size: var(--font-smallest); white-space: pre; resize: vertical; }
@@ -1883,13 +1902,13 @@ body.annotator-reading-fullscreen .workspace-leaf.mod-active > .workspace-leaf-c
 /* More words than the page has room for: the last line fades and a mark in the ink says there is more. */
 .annotator-native-areas .annotator-native-mark.annotator-area-mark.annotator-text-box.is-clipped::after,
 .annotator-text-draft .annotator-native-mark.annotator-area-mark.annotator-text-box.is-clipped::after {
-    content: "…"; position: absolute; inset: auto 0 0 auto; padding: 0 .35em 0 1.5em; pointer-events: none; clip-path: none;
+    content: "…"; position: absolute; inset: auto 0 0 auto; padding: 0 .35em 0 1.5em; pointer-events: none;
     background: linear-gradient(to right, transparent, var(--annotator-box-ground, var(--annotator-page-ground)) 1.2em);
     color: rgb(var(--annotator-ink)); font-weight: bold; line-height: 1.3;
 }
 body.annotator-box-clear .annotator-text-box { --annotator-box-ground: transparent; }
 /* Placing a box: the pointer says words go here. */
-.annotator-text-mode .page, .annotator-text-mode .page * { cursor: text !important; }
+.annotator-text-mode :is(.page, .page *):not(#annotator) { cursor: text; }
 .view-action.annotator-text-action.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .view-action.annotator-text-action:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 .annotator-text-sizes { display: flex; align-items: center; gap: 2px; }

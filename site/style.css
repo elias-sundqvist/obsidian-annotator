@@ -80,8 +80,10 @@ h1, h2, h3, p, ul, figure, pre { margin: 0; }
 p { text-wrap: pretty; }
 ul { padding: 0; list-style: none; }
 
-a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--ink-3); }
-a:hover { text-decoration-color: currentColor; }
+a { color: inherit; --underline: underline 1px; text-decoration: var(--underline) var(--ink-3); text-underline-offset: .2em; }
+a:hover { text-decoration: var(--underline) currentColor; }
+/* Older Safari takes no more than the line from this property. */
+@supports not (text-decoration: underline 1px) { a, a:hover { text-decoration: underline; } }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 
 strong { font-weight: 700; }
