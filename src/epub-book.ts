@@ -14,6 +14,9 @@ import {
 import { inertHtml, passiveSvgImage } from './dom-source';
 import { digest } from './source';
 export const EPUB_FONT_BYTE_LIMIT = 24_000_000;
+// A doctype with no internal subset: a name, and possibly the public and system identifiers of a DTD.
+const PLAIN_DOCTYPE =
+    /<!DOCTYPE\s+[^\s<>"'[\]]+(?:\s+(?:PUBLIC\s+(?:"[^"]*"|'[^']*')|SYSTEM)\s+(?:"[^"]*"|'[^']*'))?\s*>/i;
 // Detached documents fall back to the demo URI. In Obsidian, new chapter
 // records must match the published reader's host-specific canonical URI:
 // its frozen sidebar routes by exact URI before attempting text anchoring.
@@ -140,9 +143,12 @@ export async function openPublication(bytes: ArrayBuffer, doc: Document): Promis
     if (Object.keys(zip.files).length > 10000) throw new Error('EPUB has too many resources.');
     if (zip.file('META-INF/rights.xml')) throw new Error('DRM-protected EPUBs are not supported.');
     const parseXml = (text: string) => {
-        if (/<!DOCTYPE|<!ENTITY/i.test(text))
+        // An EPUB 2 book names the DTD of its contents (NCX) in a doctype. One that only names a DTD
+        // declares nothing, so it is left out; one with declarations of its own is refused below.
+        const xml = text.replace(PLAIN_DOCTYPE, '');
+        if (/<!DOCTYPE|<!ENTITY/i.test(xml))
             throw new Error('Package XML with DTD/entity declarations is unsupported.');
-        const result = new doc.defaultView!.DOMParser().parseFromString(text, 'application/xml');
+        const result = new doc.defaultView!.DOMParser().parseFromString(xml, 'application/xml');
         if (result.querySelector('parsererror')) throw new Error('Malformed EPUB package XML.');
         return result;
     };
